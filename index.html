@@ -165,6 +165,7 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
     <button id="bSortear" class="red" style="width:100%;margin-top:14px;min-height:58px;font-size:20px">Sortear a letra</button>
   </div>
   <div class="card hide" id="lWait"><p style="margin:0;font-weight:800;text-align:center">Esperando <span id="lHostName"></span> sortear a letra…</p></div>
+  <div class="card" style="background:var(--ink);color:#fff"><p style="margin:0;font-weight:800">Regra: durante a rodada não saia da tela. Quem minimizar, trocar de aplicativo ou abrir outra aba é tirado da sala.</p></div>
   <div class="conn" id="lConn"></div>
 </section>
 
@@ -179,6 +180,7 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
     <div class="clock" id="gClock"><span id="gTime">2:00</span><small>restam</small></div>
   </div>
   <div class="card" style="padding:14px"><div class="prog" id="gProg"></div></div>
+  <div class="card hide" id="gOut" style="background:var(--acc);color:#fff;font-weight:800">Você saiu da tela e está fora desta rodada. Volta na próxima letra.</div>
   <form id="gForm" class="card" autocomplete="off"></form>
   <div class="row" id="gHost"><button class="ghost" id="bForcar">Encerrar a rodada agora (STOP)</button></div>
 </section>
@@ -238,14 +240,26 @@ const filled=(s,L)=>starts(s,L)&&norm(s).replace(/ /g,'').length>=2;
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const rid=()=>Math.random().toString(36).slice(2,10);
 let myId=ls.get('ad-id');if(!myId){myId=rid();ls.set('ad-id',myId)}
-let peer=null,conn=null,isHost=false,S=null,V=null,conns=new Map(),myAns=Array(NC).fill(''),ansRound=-1,sendT=0,autoT=0,autoLeft=0,lastPhase='',lastCatShown=-1,wake=null,retry=0,skew=0,hostTick=0;
+let peer=null,conn=null,isHost=false,S=null,V=null,conns=new Map(),myAns=Array(NC).fill(''),ansRound=-1,sendT=0,autoT=0,autoLeft=0,lastPhase='',lastCatShown=-1,wake=null,retry=0,skew=0,hostTick=0,lastNotice=0,kicked=false;
 
 function toast(t,ms=2600){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),ms)}
 function show(id){for(const s of['home','lobby','play','review','result'])$(s).classList.toggle('hide',s!==id)}
 function fatal(t){$('msgTxt').textContent=t;$('ovMsg').classList.remove('hide')}
 $('bMsg').onclick=()=>{location.href=location.pathname};
 async function keepAwake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible')wake=await navigator.wakeLock.request('screen')}catch(e){}}
-document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){keepAwake();if(peer&&peer.disconnected&&!peer.destroyed)try{peer.reconnect()}catch(e){}}});
+function caught(){
+  if(kicked||!V||V.phase!=='play'||$('play').classList.contains('hide'))return;
+  if(V.outRound&&V.outRound[myId])return;
+  if(isHost){hostHandle({t:'fled'},myId);return}
+  kicked=true;try{conn&&conn.open&&conn.send({t:'fled'})}catch(e){}
+  setTimeout(()=>{try{peer.destroy()}catch(e){}},500);
+  $('msgTxt').textContent='Você saiu da tela durante a rodada e foi tirado da sala.';
+  $('bMsg').textContent='Entrar de novo (próxima rodada)';
+  $('bMsg').onclick=()=>{location.href=location.pathname+'?sala='+V.code};
+  $('ovMsg').classList.remove('hide');
+}
+addEventListener('pagehide',caught);
+document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='hidden')caught();if(document.visibilityState==='visible'){keepAwake();if(peer&&peer.disconnected&&!peer.destroyed)try{peer.reconnect()}catch(e){}}});
 
 // ---------- início ----------
 $('nome').value=ls.get('ad-nome')||'';
@@ -268,13 +282,18 @@ function startHost(st){
   peer.on('open',()=>{retry=0;$('lConn').textContent='Sala aberta. Deixe esta tela ligada.';broadcast()});
   peer.on('connection',c=>{
     c.on('data',m=>{if(m&&m.t==='join'){c.pid=String(m.id).slice(0,20);conns.set(c.pid,c)}if(c.pid)hostHandle(m,c.pid)});
-    c.on('close',()=>{if(c.pid&&conns.get(c.pid)===c){conns.delete(c.pid);const p=S.players.find(p=>p.id===c.pid);if(p){p.on=false;broadcast();checkReady()}}});
+    c.on('close',()=>{if(c.pid&&conns.get(c.pid)===c){conns.delete(c.pid);const p=S.players.find(p=>p.id===c.pid);if(p){p.on=false;if(S.phase==='play'&&!(S.outRound||{})[p.id])fled(p,'saiu da sala');broadcast();checkReady()}}});
   });
   peer.on('disconnected',()=>{setTimeout(()=>{if(!peer.destroyed)try{peer.reconnect()}catch(e){}},1500)});
   peer.on('error',e=>{
     if(e.type==='unavailable-id'){if(retry++<12){$('lConn').textContent='Recuperando a sala…';setTimeout(()=>{peer.destroy();conns.clear();startHost(S)},2500)}else fatal('Não consegui abrir a sala '+S.code+'. Crie uma sala nova.')}
     else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'){$('lConn').textContent='Sem internet… tentando de novo'}
   });
+}
+function fled(p,why){
+  S.outRound=S.outRound||{};S.outRound[p.id]=true;delete S.answers[p.id];p.filled=0;
+  if(p.id!==S.host)p.on=false;
+  S.notice={t:p.name+(p.id===S.host?' saiu da tela e perdeu esta rodada':' '+why),at:Date.now()};
 }
 function pub(){const o={...S,now:Date.now()};if(S.phase!=='review'&&S.phase!=='result')o.answers={};return o}
 function save(){ls.set('ad-host',{at:Date.now(),S})}
@@ -288,6 +307,8 @@ function hostHandle(m,pid){
     broadcast();return;
   }
   if(!p)return;
+  if(m.t==='fled'){if(S.phase==='play'&&!(S.outRound||{})[pid]){fled(p,'saiu da tela e foi tirado da sala');broadcast()}return}
+  if((m.t==='ans'||m.t==='stop')&&S.outRound&&S.outRound[pid])return;
   if(m.t==='ans'||m.t==='stop'){
     if(S.phase!=='play'&&S.phase!=='stopping')return;
     const a=clean(m.a);S.answers[pid]=a;p.filled=a.filter(x=>filled(x,S.letter)).length;
@@ -316,7 +337,7 @@ function draw(){
   const pool=(S.hard?EASY.concat(HARD):EASY).filter(l=>!S.used.includes(l));
   if(!pool.length){toast('Acabaram as letras! Toque em Novo jogo para recomeçar.',4000);return}
   const L=pool[Math.floor(Math.random()*pool.length)];
-  S.letter=L;S.used.push(L);S.round++;S.phase='roll';S.answers={};S.votes={};S.ready={};S.gained={};S.stopBy='';S.stopWhy='';S.endAt=0;S.cat=0;
+  S.letter=L;S.used.push(L);S.round++;S.phase='roll';S.answers={};S.votes={};S.ready={};S.gained={};S.stopBy='';S.stopWhy='';S.endAt=0;S.outRound={};S.notice=null;S.cat=0;
   S.players.forEach(p=>p.filled=0);
   broadcast();
   setTimeout(()=>{if(S.phase==='roll'){S.phase='play';S.endAt=Date.now()+TEMPO;broadcast()}},3200);
@@ -403,13 +424,15 @@ function render(s){
     $('gLetter').textContent=s.letter;$('gLetter2').textContent=s.letter;$('gRound').textContent='Rodada '+s.round;
     $('gProg').innerHTML=s.players.filter(p=>p.on||p.filled).map(p=>`<div class="p ${p.id===myId?'me':''}"><span class="nm">${esc(p.name)}${p.id===myId?' (você)':''}</span><span class="bar"><i style="width:${(p.id===myId?myFilled():p.filled)/NC*100}%"></i></span><span>${p.id===myId?myFilled():p.filled}/${NC}</span></div>`).join('');
     $('gHost').classList.toggle('hide',!isHost||s.phase!=='play');
-    const lock=s.phase!=='play';document.querySelectorAll('#gForm input').forEach(i=>i.disabled=lock);
+    const out=!!(s.outRound&&s.outRound[myId]);$('gOut').classList.toggle('hide',!out);if(out)hideAuto();
+    const lock=s.phase!=='play'||out;document.querySelectorAll('#gForm input').forEach(i=>i.disabled=lock);
     if(s.phase==='stopping'&&lastPhase!=='stopping'){
       sendAns('ans');
       $('stopMsg').textContent=s.stopWhy==='time'?'Acabou o tempo!':s.stopBy?(s.stopBy===(me&&me.name)?'Você completou tudo!':s.stopBy+' completou tudo!'):'O anfitrião encerrou a rodada';
       try{navigator.vibrate&&navigator.vibrate([200,80,200])}catch(e){}
     }
   }
+  if(s.notice&&s.notice.at!==lastNotice){lastNotice=s.notice.at;if(Date.now()+skew-s.notice.at<15000)toast(s.notice.t,4500)}
   tickClock();
   if(s.phase==='review')renderReview(s);
   if(s.phase==='result')renderResult(s);
