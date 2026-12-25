@@ -97,6 +97,14 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
 .vote button{min-height:40px;padding:6px 12px;font-size:14px}
 .vote button.on-ok{background:var(--ok)}
 .vote button.on-no{background:var(--acc)}
+.done{background:rgba(255,255,255,.55);border-radius:16px;padding:6px;margin-top:4px}
+.done h4{margin:6px 8px;font-size:13px;color:var(--soft)}
+.dr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;width:100%;min-height:44px;background:transparent;color:var(--ink);box-shadow:none;border-radius:12px;padding:6px 10px;text-align:left;font-weight:700}
+.dr+.dr{border-top:1px solid rgba(29,26,58,.1)}
+.dr .a{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dr .a b{font-family:"Baloo 2";font-size:18px}
+.dr .m{font-weight:800;font-size:13px;border-radius:999px;padding:2px 9px;color:#fff}
+.allset{text-align:center;font-weight:800;padding:16px;background:#fff;border-radius:16px;margin-bottom:10px}
 .vote button.off{background:#fff;color:var(--ink);border:2px solid #ddd;box-shadow:none}
 .foot{position:fixed;left:0;right:0;bottom:0;background:var(--bg);padding:10px 14px calc(10px + env(safe-area-inset-bottom));border-top:2px solid rgba(29,26,58,.15);z-index:4}
 .foot .in{max-width:612px;margin:0 auto;display:flex;gap:10px;align-items:center}
@@ -189,7 +197,7 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
   <p class="muted" style="margin:0" id="rRound"></p>
   <div class="steps" id="rSteps"></div>
   <div class="cathead"><div><p class="muted" style="margin:0" id="rStep"></p><h2 id="rCat"></h2></div><div class="letter" style="width:62px;height:62px;font-size:44px;line-height:62px;border-radius:18px" id="rLetter"></div></div>
-  <p class="muted" style="margin:-4px 0 12px">Toque em <b>Não valeu</b> se a resposta de alguém não vale. Se a maioria disser que não, fica zero.</p>
+  <p class="muted" style="margin:-4px 0 12px">Julgue cada resposta com <b>Valeu</b> ou <b>Não valeu</b>: ela sai da sua lista. Se a maioria disser que não, fica zero.</p>
   <div id="rList"></div>
   <div class="foot"><div class="in">
     <span class="muted" id="rReady"></span>
@@ -240,7 +248,7 @@ const filled=(s,L)=>starts(s,L)&&norm(s).replace(/ /g,'').length>=2;
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const rid=()=>Math.random().toString(36).slice(2,10);
 let myId=ls.get('ad-id');if(!myId){myId=rid();ls.set('ad-id',myId)}
-let peer=null,conn=null,isHost=false,S=null,V=null,conns=new Map(),myAns=Array(NC).fill(''),ansRound=-1,sendT=0,autoT=0,autoLeft=0,lastPhase='',lastCatShown=-1,wake=null,retry=0,skew=0,hostTick=0,lastNotice=0,kicked=false;
+let peer=null,conn=null,isHost=false,S=null,V=null,conns=new Map(),myAns=Array(NC).fill(''),ansRound=-1,sendT=0,autoT=0,autoLeft=0,lastPhase='',lastCatShown=-1,wake=null,retry=0,skew=0,hostTick=0,lastNotice=0,kicked=false,judged=new Set();
 
 function toast(t,ms=2600){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),ms)}
 function show(id){for(const s of['home','lobby','play','review','result'])$(s).classList.toggle('hide',s!==id)}
@@ -494,21 +502,26 @@ function renderReview(s){
   const pts=calc(s);const list=s.players.filter(p=>p.on||s.answers[p.id]);
   const groups={};list.forEach(p=>{const v=verdict(s,c,p.id);if(v.st==='ok'){const k=norm(v.a);(groups[k]=groups[k]||[]).push(p.id)}});
   const gcol={};let gi=0;for(const k in groups)if(groups[k].length>1)gcol[k]=DUPC[gi++%DUPC.length];
-  $('rList').innerHTML=list.map(p=>{
-    const v=verdict(s,c,p.id);const mine=p.id===myId;const iSaidNo=(s.votes[c+':'+p.id]||[]).includes(myId);
+  const card=p=>{
+    const v=verdict(s,c,p.id);const mine=p.id===myId;
     const k=norm(v.a);const col=v.st==='ok'&&gcol[k];
     let tags='';
-    if(v.st==='empty')tags+='<span class="tag">em branco</span>';
-    if(v.st==='letter')tags+=`<span class="tag no">não começa com ${s.letter}</span>`;
     if(v.st==='voted')tags+=`<span class="tag no">não valeu (${v.no} de ${v.voters})</span>`;
     if(v.st==='ok'&&v.no)tags+=`<span class="tag">${v.no} contra de ${v.voters}</span>`;
     if(col)tags+=`<span class="tag dup" style="background:${col}">igual (${groups[k].length})</span>`;
-    let vote='';
-    if(!mine&&(v.st==='ok'||v.st==='voted'))vote=`<span class="vote"><button data-t="${esc(p.id)}" data-no="0" class="${iSaidNo?'off':'on-ok'}">Valeu</button><button data-t="${esc(p.id)}" data-no="1" class="${iSaidNo?'on-no':'off'}">Não valeu</button></span>`;
-    if(mine)vote='<span class="vote muted">sua resposta</span>';
+    const vote=mine?'<span class="vote muted">sua resposta</span>':`<span class="vote"><button data-t="${esc(p.id)}" data-no="0" class="on-ok">Valeu</button><button data-t="${esc(p.id)}" data-no="1" class="on-no">Não valeu</button></span>`;
     const pt=(pts[p.id]||[])[c]||0;
     return `<div class="ans ${v.st==='ok'?'':'inv'}" style="${col?'border-color:'+col:''}"><span class="who">${esc(p.name)}</span><span class="pts">+${pt}<small>pontos</small></span><span class="txt">${v.st==='empty'?'—':esc(v.a)}</span><span class="tags">${tags}${vote}</span></div>`;
-  }).join('');
+  };
+  const pend=[],done=[];let me=null;
+  list.forEach(p=>{const v=verdict(s,c,p.id);if(p.id===myId)me=p;else if((v.st==='ok'||v.st==='voted')&&!judged.has(jk(s,c,p.id)))pend.push(p);else done.push(p)});
+  const row=p=>{const v=verdict(s,c,p.id);const pt=(pts[p.id]||[])[c]||0;const iNo=(s.votes[c+':'+p.id]||[]).includes(myId);
+    const can=v.st==='ok'||v.st==='voted';
+    const m=v.st==='empty'?['em branco','#9a96b0']:v.st==='letter'?['não começa com '+s.letter,'#ff5a4e']:iNo?['você: não valeu','#ff5a4e']:['você: valeu','#14a37f'];
+    return `<button type="button" class="dr" ${can?`data-re="${esc(p.id)}" aria-label="Julgar de novo"`:'disabled style="opacity:1"'}><span class="a">${esc(p.name)} · <b>${v.st==='empty'?'—':esc(v.a)}</b></span><span class="m" style="background:${m[1]}">${m[0]}</span><span>+${pt}</span></button>`};
+  $('rList').innerHTML=(me&&verdict(s,c,myId).st!=='empty'?card(me):'')+pend.map(card).join('')
+    +(!pend.length?'<div class="allset">Tudo julgado nesta categoria ✓</div>':'')
+    +(done.length?`<div class="done"><h4>Já julgadas — toque para mudar</h4>${done.map(row).join('')}</div>`:'');
   const on=s.players.filter(p=>p.on);const r=s.ready[c]||[];const imReady=r.includes(myId);
   const falta=on.filter(p=>!r.includes(p.id)).map(p=>p.name);
   $('rReady').textContent=falta.length?(imReady?'Esperando: ':'Faltam: ')+falta.join(', '):'';
@@ -516,7 +529,16 @@ function renderReview(s){
   $('bPronto').className=imReady?'sec':'green';
   $('bVolta').classList.toggle('hide',!isHost||c===0);
 }
-$('rList').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b||!V)return;send({t:'vote',cat:V.cat,target:b.dataset.t,no:b.dataset.no==='1'})});
+function jk(s,c,pid){return s.code+':'+s.round+':'+c+':'+pid}
+$('rList').addEventListener('click',e=>{
+  if(!V||V.phase!=='review')return;
+  const re=e.target.closest('button[data-re]');if(re){judged.delete(jk(V,V.cat,re.dataset.re));render(V);return}
+  const b=e.target.closest('button[data-t]');if(!b)return;
+  judged.add(jk(V,V.cat,b.dataset.t));
+  send({t:'vote',cat:V.cat,target:b.dataset.t,no:b.dataset.no==='1'});
+  if(!isHost)render(V);
+  if(!document.querySelector('#rList button[data-t]')&&!(V.ready[V.cat]||[]).includes(myId))send({t:'ready',cat:V.cat,on:true});
+});
 $('bPronto').onclick=()=>{if(!V)return;const r=V.ready[V.cat]||[];send({t:'ready',cat:V.cat,on:!r.includes(myId)})};
 $('bVolta').onclick=()=>send({t:'back'});
 
