@@ -248,7 +248,7 @@ const filled=(s,L)=>starts(s,L)&&norm(s).replace(/ /g,'').length>=2;
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const rid=()=>Math.random().toString(36).slice(2,10);
 let myId=ls.get('ad-id');if(!myId){myId=rid();ls.set('ad-id',myId)}
-let peer=null,conn=null,isHost=false,S=null,V=null,conns=new Map(),myAns=Array(NC).fill(''),ansRound=-1,sendT=0,autoT=0,autoLeft=0,lastPhase='',lastCatShown=-1,wake=null,retry=0,skew=0,hostTick=0,lastNotice=0,kicked=false,judged=new Set();
+let peer=null,conn=null,isHost=false,S=null,V=null,conns=new Map(),myAns=Array(NC).fill(''),ansRound='',sendT=0,autoT=0,autoLeft=0,lastPhase='',lastCatShown=-1,wake=null,retry=0,skew=0,hostTick=0,lastNotice=0,kicked=false,judged=new Set();
 
 function toast(t,ms=2600){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),ms)}
 function show(id){for(const s of['home','lobby','play','review','result'])$(s).classList.toggle('hide',s!==id)}
@@ -345,7 +345,7 @@ function draw(){
   const pool=(S.hard?EASY.concat(HARD):EASY).filter(l=>!S.used.includes(l));
   if(!pool.length){toast('Acabaram as letras! Toque em Novo jogo para recomeçar.',4000);return}
   const L=pool[Math.floor(Math.random()*pool.length)];
-  S.letter=L;S.used.push(L);S.round++;S.phase='roll';S.answers={};S.votes={};S.ready={};S.gained={};S.stopBy='';S.stopWhy='';S.endAt=0;S.outRound={};S.notice=null;S.cat=0;
+  S.letter=L;S.used.push(L);S.round++;S.rid=rid();S.phase='roll';S.answers={};S.votes={};S.ready={};S.gained={};S.stopBy='';S.stopWhy='';S.endAt=0;S.outRound={};S.notice=null;S.cat=0;
   S.players.forEach(p=>p.filled=0);
   broadcast();
   setTimeout(()=>{if(S.phase==='roll'){S.phase='play';S.endAt=Date.now()+TEMPO;broadcast()}},3200);
@@ -428,7 +428,7 @@ function render(s){
   if(s.phase==='roll'&&lastPhase!=='roll')spin(s.letter);
   if(s.phase==='play'||s.phase==='roll'||s.phase==='stopping'){
     show('play');
-    if(ansRound!==s.round){ansRound=s.round;const kept=ls.get('ad-ans');myAns=kept&&kept.r===s.code+s.round?clean(kept.a):Array(NC).fill('');buildForm(s)}
+    const rk=s.rid||s.code+s.round;if(ansRound!==rk){ansRound=rk;const kept=ls.get('ad-ans');myAns=kept&&kept.r===rk?clean(kept.a):Array(NC).fill('');hideAuto();buildForm(s)}
     $('gLetter').textContent=s.letter;$('gLetter2').textContent=s.letter;$('gRound').textContent='Rodada '+s.round;
     $('gProg').innerHTML=s.players.filter(p=>p.on||p.filled).map(p=>`<div class="p ${p.id===myId?'me':''}"><span class="nm">${esc(p.name)}${p.id===myId?' (você)':''}</span><span class="bar"><i style="width:${(p.id===myId?myFilled():p.filled)/NC*100}%"></i></span><span>${p.id===myId?myFilled():p.filled}/${NC}</span></div>`).join('');
     $('gHost').classList.toggle('hide',!isHost||s.phase!=='play');
@@ -461,7 +461,7 @@ function spin(L){
 }
 function myFilled(){return myAns.filter(x=>filled(x,V&&V.letter)).length}
 function buildForm(s){
-  $('gForm').innerHTML=CATS.map((c,i)=>`<div class="field"><label for="f${i}">${c.t}${c.d?` <small>${c.d}</small>`:''}</label><input type="text" id="f${i}" data-i="${i}" maxlength="40" autocapitalize="sentences" enterkeyhint="next"><div class="warn hide" id="w${i}"></div></div>`).join('');
+  $('gForm').innerHTML=CATS.map((c,i)=>`<div class="field"><label for="f${i}">${c.t}${c.d?` <small>${c.d}</small>`:''}</label><input type="text" id="f${i}" name="r${Math.random().toString(36).slice(2)}" data-i="${i}" maxlength="40" autocomplete="off" autocorrect="off" spellcheck="false" autocapitalize="sentences" enterkeyhint="next"><div class="warn hide" id="w${i}"></div></div>`).join('');
   CATS.forEach((c,i)=>{const el=$('f'+i);el.value=myAns[i];mark(i)});
 }
 function mark(i){
@@ -471,7 +471,7 @@ function mark(i){
 }
 $('gForm').addEventListener('input',e=>{
   const i=+e.target.dataset.i;if(isNaN(i)||!V||V.phase!=='play')return;
-  myAns[i]=e.target.value.slice(0,40);mark(i);ls.set('ad-ans',{r:V.code+V.round,a:myAns});
+  myAns[i]=e.target.value.slice(0,40);mark(i);ls.set('ad-ans',{r:V.rid||V.code+V.round,a:myAns});
   clearTimeout(sendT);sendT=setTimeout(()=>sendAns('ans'),350);
   const f=myFilled();const bar=document.querySelector('#gProg .p.me');if(bar){bar.querySelector('i').style.width=f/NC*100+'%';bar.lastElementChild.textContent=f+'/'+NC}
   if(f===NC)armAuto();else hideAuto();
@@ -495,7 +495,7 @@ $('bCopiar').onclick=async()=>{const t='Bora jogar adedonha! Entra aqui: '+$('lL
 
 function renderReview(s){
   show('review');const c=s.cat;
-  if(lastCatShown!==s.round*100+c){lastCatShown=s.round*100+c;window.scrollTo(0,0)}
+  if(lastCatShown!==(s.rid||s.round)+':'+c){lastCatShown=(s.rid||s.round)+':'+c;window.scrollTo(0,0)}
   $('rRound').textContent='Conferência · rodada '+s.round;
   $('rSteps').innerHTML=CATS.map((x,i)=>`<i class="${i<c?'done':i===c?'now':''}"></i>`).join('');
   $('rStep').textContent='Categoria '+(c+1)+' de '+NC;$('rCat').textContent=CATS[c].t;$('rLetter').textContent=s.letter;
@@ -529,7 +529,7 @@ function renderReview(s){
   $('bPronto').className=imReady?'sec':'green';
   $('bVolta').classList.toggle('hide',!isHost||c===0);
 }
-function jk(s,c,pid){return s.code+':'+s.round+':'+c+':'+pid}
+function jk(s,c,pid){return (s.rid||s.code+s.round)+':'+c+':'+pid}
 $('rList').addEventListener('click',e=>{
   if(!V||V.phase!=='review')return;
   const re=e.target.closest('button[data-re]');if(re){judged.delete(jk(V,V.cat,re.dataset.re));render(V);return}
