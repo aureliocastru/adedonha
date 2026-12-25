@@ -126,6 +126,8 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
 .rk .br{display:flex;flex-wrap:wrap;gap:4px}
 .rk .br span{font-size:12px;font-weight:800;border-radius:8px;padding:2px 7px;background:#f0ecdf}
 .rk .br span.p3{background:#d6f5ea;color:#0b6b52}.rk .br span.p2{background:#e3e8fd;color:#2c43a6}.rk .br span.p1{background:#fff0d1;color:#8a5a00}.rk .br span.p0{color:#aaa}
+.hist{display:flex;gap:10px;font-size:14px;padding:6px 0;border-top:1px solid rgba(29,26,58,.1)}.hist b{flex:none;width:4.2em}
+.hostfix{position:fixed;right:12px;bottom:86px;z-index:6;min-height:44px;padding:8px 14px;font-size:14px;background:#fff;color:var(--ink);border:2px solid var(--ink)}
 .toast{position:fixed;top:14px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:800;z-index:30;max-width:92vw;text-align:center}
 .conn{font-size:12px;font-weight:800;text-align:center;color:var(--soft);margin-top:4px}
 .switch{display:flex;align-items:center;gap:10px;font-weight:700;font-size:15px;margin-top:10px}
@@ -171,6 +173,7 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
   <div class="card">
     <h3 style="font-size:22px">Quem está na sala</h3>
     <div class="plist" id="lPlayers"></div>
+    <div id="lHist"></div>
     <div id="lUsedBox" class="hide" style="margin-top:14px"><p class="muted" style="margin:0 0 6px">Letras que já saíram</p><div class="used" id="lUsed"></div></div>
   </div>
   <div class="card" id="lHost">
@@ -220,6 +223,7 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
   <div class="card" style="margin-top:14px">
     <p class="muted" style="margin:0 0 6px">Pontos: resposta só sua 3 · igual à de outra pessoa 2 cada · 3 ou mais iguais 1 cada · em branco ou que não valeu 0</p>
     <div class="used" id="xUsed"></div>
+    <div id="xHist"></div>
   </div>
   <div id="xHost">
     <button id="bProx" class="red" style="width:100%;min-height:58px;font-size:20px">Sortear a próxima letra</button>
@@ -233,6 +237,7 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
 <div class="ov hide" id="ovRoll"><p style="font-weight:800;margin:0 0 18px;font-size:20px">Sorteando a letra…</p><div class="roller" id="roller">A</div><p id="rollMsg" style="margin-top:22px;font-weight:800;font-size:18px"></p></div>
 <div class="ov hide" id="ovStop"><div class="stop big">STOP!</div><p style="font-size:22px;font-weight:800;margin-top:20px" id="stopMsg"></p><p style="opacity:.7">Recolhendo as respostas…</p></div>
 <div class="ov hide" id="ovMsg"><p style="font-size:22px;font-weight:800" id="msgTxt"></p><button class="sec" id="bMsg" style="margin-top:14px">Voltar ao início</button></div>
+<button class="hostfix hide" id="bRestart">Recomeçar rodada</button>
 <div class="autostop hide" id="auto"><b id="autoTxt"></b><button class="red" id="bStopJa">STOP!</button></div>
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
@@ -253,7 +258,7 @@ const filled=(s,L)=>starts(s,L)&&norm(s).replace(/ /g,'').length>=2;
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const rid=()=>Math.random().toString(36).slice(2,10);
 let myId=ls.get('ad-id');if(!myId){myId=rid();ls.set('ad-id',myId)}
-let peer=null,conn=null,isHost=false,S=null,V=null,conns=new Map(),myAns=Array(NC).fill(''),ansRound='',sendT=0,autoT=0,autoLeft=0,lastPhase='',lastCatShown=-1,wake=null,retry=0,skew=0,hostTick=0,lastNotice=0,kicked=false,judged=new Set();
+let peer=null,conn=null,isHost=false,S=null,V=null,conns=new Map(),myAns=Array(NC).fill(''),ansRound='',sendT=0,autoT=0,autoLeft=0,lastPhase='',lastCatShown=-1,wake=null,retry=0,skew=0,hostTick=0,lastNotice=0,kicked=false,lastState=0,reconnect=null,seen={},judged=new Set();
 
 function toast(t,ms=2600){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),ms)}
 function show(id){for(const s of['home','lobby','play','review','result'])$(s).classList.toggle('hide',s!==id)}
@@ -289,12 +294,18 @@ $('codigo').addEventListener('keydown',e=>{if(e.key==='Enter')$('bEntrar').click
 // ---------- anfitrião ----------
 function startHost(st){
   isHost=true;S=st;keepAwake();
-  if(!hostTick)hostTick=setInterval(()=>{if(isHost&&S&&S.phase==='play'&&S.endAt&&Date.now()>=S.endAt)doStop(null,'time')},250);
+  if(S.phase==='roll'){S.phase='play';S.endAt=Date.now()+TEMPO}
+  if(S.phase==='stopping'){S.phase='review';S.cat=0}
+  if(!hostTick){hostTick=setInterval(()=>{if(isHost&&S&&S.phase==='play'&&S.endAt&&Date.now()>=S.endAt)doStop(null,'time')},250);
+    setInterval(()=>{if(!isHost||!S)return;
+      let ch=false;for(const p of S.players)if(p.id!==S.host&&p.on&&Date.now()-(seen[p.id]||0)>15000){p.on=false;ch=true;const c=conns.get(p.id);conns.delete(p.id);try{c&&c.close()}catch(e){}}
+      if(ch){broadcast();checkReady();return}
+      const msg={t:'state',s:pub()};for(const c of conns.values())if(c.open)try{c.send(msg)}catch(e){}},3000)}
   $('lConn').textContent='Abrindo a sala…';show('lobby');render(pub());
   peer=new Peer(PREFIX+S.code,OPTS);
   peer.on('open',()=>{retry=0;$('lConn').textContent='Sala aberta. Deixe esta tela ligada.';broadcast()});
   peer.on('connection',c=>{
-    c.on('data',m=>{if(m&&m.t==='join'){c.pid=String(m.id).slice(0,20);conns.set(c.pid,c)}if(c.pid)hostHandle(m,c.pid)});
+    c.on('data',m=>{if(m&&m.t==='join'){c.pid=String(m.id).slice(0,20);const old=conns.get(c.pid);conns.set(c.pid,c);if(old&&old!==c)try{old.close()}catch(e){}}if(!c.pid||conns.get(c.pid)!==c)return;seen[c.pid]=Date.now();if(m&&m.t!=='ping')hostHandle(m,c.pid)});
     c.on('close',()=>{if(c.pid&&conns.get(c.pid)===c){conns.delete(c.pid);const p=S.players.find(p=>p.id===c.pid);if(p){p.on=false;if(S.phase==='play'&&!(S.outRound||{})[p.id])fled(p,'saiu da sala');broadcast();checkReady()}}});
   });
   peer.on('disconnected',()=>{setTimeout(()=>{if(!peer.destroyed)try{peer.reconnect()}catch(e){}},1500)});
@@ -324,9 +335,9 @@ function hostHandle(m,pid){
   if((m.t==='ans'||m.t==='stop')&&S.outRound&&S.outRound[pid])return;
   if(m.t==='ans'||m.t==='stop'){
     if(S.phase!=='play'&&S.phase!=='stopping')return;
-    const a=clean(m.a);S.answers[pid]=a;p.filled=a.filter(x=>filled(x,S.letter)).length;
+    const a=clean(m.a);const was=p.filled;S.answers[pid]=a;p.filled=a.filter(x=>filled(x,S.letter)).length;
     if(m.t==='stop'&&S.phase==='play'&&p.filled===NC)return doStop(pid);
-    if(S.phase==='play')broadcast();return;
+    if(S.phase==='play'&&p.filled!==was)broadcast();return;
   }
   if(m.t==='vote'&&S.phase==='review'&&m.cat===S.cat&&m.target!==pid&&S.answers[m.target]){
     const k=S.cat+':'+m.target;const ch=m.c||(m.no?'no':'ok');
@@ -345,7 +356,14 @@ function hostHandle(m,pid){
   else if(m.t==='force'&&S.phase==='play'){doStop(null)}
   else if(m.t==='back'&&S.phase==='review'&&S.cat>0){S.cat--;broadcast()}
   else if(m.t==='skip'&&S.phase==='review'){nextCat()}
-  else if(m.t==='reset'){S.players.forEach(p=>p.score=0);S.used=[];S.round=0;S.phase='lobby';S.letter='';S.gained={};S.answers={};broadcast()}
+  else if(m.t==='reset'){S.players.forEach(p=>p.score=0);S.used=[];S.round=0;S.hist=[];S.phase='lobby';S.letter='';S.gained={};S.answers={};broadcast()}
+  else if(m.t==='restart'){
+    if(S.phase!=='result'&&S.phase!=='lobby')S.round=(S.hist||[]).length;
+    S.phase='lobby';S.letter='';S.answers={};S.votes={};S.doubt={};S.check={};S.ready={};S.outRound={};S.gained={};S.endAt=0;S.cat=0;S.stopBy='';S.stopWhy='';
+    S.players.forEach(p=>p.filled=0);
+    S.notice={t:'O organizador recomeçou a rodada — placar e letras usadas continuam',at:Date.now()};
+    broadcast();
+  }
 }
 function maybeCheck(k,target){
   S.check=S.check||{};if(S.check[k])return;
@@ -400,12 +418,12 @@ function draw(){
   S.letter=L;S.used.push(L);S.round++;S.rid=rid();S.phase='roll';S.answers={};S.votes={};S.ready={};S.gained={};S.stopBy='';S.stopWhy='';S.endAt=0;S.outRound={};S.notice=null;S.doubt={};S.check={};S.cat=0;
   S.players.forEach(p=>p.filled=0);
   broadcast();
-  setTimeout(()=>{if(S.phase==='roll'){S.phase='play';S.endAt=Date.now()+TEMPO;broadcast()}},3200);
+  const r0=S.rid;setTimeout(()=>{if(S.phase==='roll'&&S.rid===r0){S.phase='play';S.endAt=Date.now()+TEMPO;broadcast()}},3200);
 }
 function doStop(pid,why){
   if(S.phase!=='play')return;
   const p=S.players.find(p=>p.id===pid);S.stopBy=p?p.name:'';S.stopWhy=why||'';S.phase='stopping';broadcast();
-  setTimeout(()=>{S.phase='review';S.cat=0;broadcast()},2200);
+  const r0=S.rid;setTimeout(()=>{if(S.phase==='stopping'&&S.rid===r0){S.phase='review';S.cat=0;broadcast()}},2200);
 }
 function checkReady(){
   if(S.phase!=='review')return false;
@@ -416,6 +434,7 @@ function nextCat(){
   if(S.cat<NC-1){S.cat++;broadcast();return}
   const pts=calc(S);S.gained={};
   S.players.forEach(p=>{const g=(pts[p.id]||[]).reduce((a,b)=>a+b,0);S.gained[p.id]=pts[p.id]||Array(NC).fill(0);p.score+=g});
+  S.hist=S.hist||[];S.hist.push({r:S.round,l:S.letter,p:S.players.filter(p=>p.on||S.gained[p.id]).map(p=>[p.name,(S.gained[p.id]||[]).reduce((a,b)=>a+b,0)])});
   S.phase='result';broadcast();
 }
 
@@ -449,14 +468,18 @@ function startClient(code,name){
   $('lHost').classList.add('hide');$('lWait').classList.add('hide');
   peer=new Peer(OPTS);
   const connect=()=>{
-    if(peer.destroyed)return;
-    conn=peer.connect(PREFIX+code,{reliable:true});
+    if(peer.destroyed||kicked)return;
+    const c=peer.connect(PREFIX+code,{reliable:true});conn=c;lastState=Date.now();
     let opened=false;
-    const to=setTimeout(()=>{if(!opened){try{conn.close()}catch(e){}$('lConn').textContent='Demorando… tentando de novo';connect()}},12000);
-    conn.on('open',()=>{opened=true;clearTimeout(to);$('lConn').textContent='';conn.send({t:'join',id:myId,name});if(S&&(S.phase==='play'||S.phase==='stopping'))sendAns('ans')});
-    conn.on('data',m=>{if(m&&m.t==='state'){S=m.s;skew=(m.s.now||Date.now())-Date.now();render(S)}});
-    conn.on('close',()=>{clearTimeout(to);if(opened){toast('Conexão caiu, voltando…');setTimeout(connect,1500)}});
+    const to=setTimeout(()=>{if(!opened&&c===conn){try{c.close()}catch(e){}$('lConn').textContent='Demorando… tentando de novo';connect()}},12000);
+    c.on('open',()=>{opened=true;clearTimeout(to);if(c!==conn)return;$('lConn').textContent='';c.send({t:'join',id:myId,name});if(V&&(V.phase==='play'||V.phase==='stopping'))sendAns('ans')});
+    c.on('data',m=>{if(c!==conn)return;if(m&&m.t==='state'){lastState=Date.now();S=m.s;skew=(m.s.now||Date.now())-Date.now();render(S)}});
+    c.on('close',()=>{clearTimeout(to);if(c===conn&&opened&&!kicked){toast('Conexão caiu, voltando…');setTimeout(()=>{if(c===conn)connect()},1500)}});
   };
+  reconnect=()=>{if(kicked||peer.destroyed)return;const old=conn;conn=null;try{old&&old.close()}catch(e){}if(peer.disconnected)try{peer.reconnect()}catch(e){}connect()};
+  // o organizador manda o estado a cada 3 s; 10 s sem nada = conexão morta, reconecta
+  setInterval(()=>{if(!conn||!conn.open||kicked)return;try{conn.send({t:'ping'});if(V&&V.phase==='play'&&!(V.outRound||{})[myId])sendAns('ans')}catch(e){}},3000);
+  setInterval(()=>{if(conn&&document.visibilityState==='visible'&&Date.now()-lastState>10000){$('lConn').textContent='Reconectando…';lastState=Date.now();reconnect()}},2000);
   peer.on('open',connect);
   peer.on('disconnected',()=>{setTimeout(()=>{if(!peer.destroyed)try{peer.reconnect()}catch(e){}},1500)});
   peer.on('error',e=>{
@@ -467,15 +490,18 @@ function startClient(code,name){
 function send(m){if(isHost)hostHandle(m,myId);else if(conn&&conn.open)conn.send(m)}
 
 // ---------- telas ----------
-function render(s){
+function render(s){try{render0(s)}catch(e){console.error(e)}}
+function render0(s){
   V=s;const me=s.players.find(p=>p.id===myId);const host=s.players.find(p=>p.id===s.host);
   $('ovRoll').classList.toggle('hide',s.phase!=='roll');
   $('ovStop').classList.toggle('hide',s.phase!=='stopping');
   if(s.phase!=='play')hideAuto();
+  $('bRestart').classList.toggle('hide',!isHost||s.phase==='lobby');
   if(s.phase==='lobby'){
     show('lobby');$('lCode').textContent=s.code;
     const link=location.origin+location.pathname+'?sala='+s.code;$('lLink').textContent=link;
-    $('lPlayers').innerHTML=s.players.map(p=>`<span class="chip ${p.on?'':'off'}"><span class="dot"></span>${esc(p.name)}${p.id===myId?' (você)':''}${p.id===s.host?' ★':''}</span>`).join('');
+    $('lPlayers').innerHTML=s.players.map(p=>`<span class="chip ${p.on?'':'off'}"><span class="dot"></span>${esc(p.name)}${p.id===myId?' (você)':''}${p.id===s.host?' ★':''}${p.score?' · '+p.score:''}</span>`).join('');
+    $('lHist').innerHTML=histHTML(s);
     $('lUsedBox').classList.toggle('hide',!s.used.length);$('lUsed').innerHTML=s.used.map(l=>`<span>${l}</span>`).join('');
     $('lHost').classList.toggle('hide',!isHost);$('lWait').classList.toggle('hide',isHost);$('lHostName').textContent=host?host.name:'o anfitrião';
     $('hard').checked=!!s.hard;
@@ -545,6 +571,7 @@ $('bForcar').onclick=()=>send({t:'force'});
 $('hard').onchange=e=>send({t:'hard',on:e.target.checked});
 $('bSortear').onclick=()=>send({t:'draw'});
 $('bProx').onclick=()=>send({t:'draw'});
+$('bRestart').onclick=()=>{const b=$('bRestart');if(b.dataset.sure){delete b.dataset.sure;b.textContent='Recomeçar rodada';send({t:'restart'})}else{b.dataset.sure=1;b.textContent='Toque de novo: volta todos para a sala';setTimeout(()=>{delete b.dataset.sure;b.textContent='Recomeçar rodada'},3500)}};
 $('bZerar').onclick=()=>{if($('bZerar').dataset.sure){delete $('bZerar').dataset.sure;send({t:'reset'})}else{$('bZerar').dataset.sure=1;$('bZerar').textContent='Toque de novo para zerar';setTimeout(()=>{delete $('bZerar').dataset.sure;$('bZerar').textContent='Novo jogo (zerar placar)'},3000)}};
 $('bCopiar').onclick=async()=>{const t='Bora jogar adedonha! Entra aqui: '+$('lLink').textContent;try{await navigator.clipboard.writeText(t);toast('Link copiado — mande no grupo da família')}catch(e){toast('Copie o link que está embaixo do botão')}};
 
@@ -605,8 +632,9 @@ $('rList').addEventListener('click',e=>{
 $('bPronto').onclick=()=>{if(!V)return;const r=V.ready[V.cat]||[];send({t:'ready',cat:V.cat,on:!r.includes(myId)})};
 $('bVolta').onclick=()=>send({t:'back'});
 
+function histHTML(s){const h=(s.hist||[]).slice().reverse();if(!h.length)return'';return '<p class="muted" style="margin:14px 0 6px">Rodadas jogadas</p>'+h.map(x=>`<div class="hist"><b>${x.r}ª · ${esc(x.l)}</b><span>${x.p.slice().sort((a,b)=>b[1]-a[1]).map(q=>esc(q[0])+' '+q[1]).join(' · ')}</span></div>`).join('')}
 function renderResult(s){
-  show('result');
+  show('result');$('xHist').innerHTML=histHTML(s);
   $('xRound').textContent='Fim da rodada '+s.round+' · letra '+s.letter;
   const rk=s.players.filter(p=>p.on||p.score).slice().sort((a,b)=>b.score-a.score);
   $('xTitle').textContent=rk.length?rk[0].name+' na frente!':'Placar';
