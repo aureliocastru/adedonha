@@ -45,9 +45,13 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
 .used{display:flex;flex-wrap:wrap;gap:5px}
 .used span{width:28px;height:28px;border-radius:8px;background:rgba(29,26,58,.12);font:800 16px/28px "Baloo 2";text-align:center;text-decoration:line-through}
 /* jogo */
-.top{display:flex;align-items:center;gap:14px;margin-bottom:12px}
+.top{display:flex;align-items:center;gap:12px;margin:0 -14px 12px;padding:10px 14px;position:sticky;top:0;z-index:3;background:var(--bg);box-shadow:0 6px 10px -8px rgba(29,26,58,.35)}
+.top .letter{width:72px;height:72px;font-size:50px;line-height:72px;border-radius:20px}
+.clock{flex:none;text-align:center;font:800 38px/1 "Baloo 2",sans-serif;background:#fff;border-radius:18px;padding:8px 12px 6px;box-shadow:var(--shadow);min-width:96px;font-variant-numeric:tabular-nums}
+.clock small{display:block;font:800 11px Nunito,sans-serif;color:var(--soft)}
+.clock.low{background:var(--acc);color:#fff}.clock.low small{color:#fff}
 .letter{flex:none;width:96px;height:96px;border-radius:26px;background:var(--ink);color:#ffcf3f;font:800 68px/96px "Baloo 2",sans-serif;text-align:center;box-shadow:0 5px 0 rgba(0,0,0,.25)}
-.top h2{font-size:26px}
+.top h2{font-size:22px}
 .prog{display:grid;gap:6px}
 .prog .p{display:grid;grid-template-columns:minmax(0,7em) minmax(0,1fr) 2.6em;gap:8px;align-items:center;font-size:13px;font-weight:800}
 .bar{height:10px;border-radius:9px;background:rgba(29,26,58,.12);overflow:hidden}
@@ -170,8 +174,9 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
     <div style="flex:1">
       <p class="muted" style="margin:0" id="gRound"></p>
       <h2>Tudo com a letra <span id="gLetter2"></span></h2>
-      <p class="muted" style="margin:2px 0 0">Preencheu tudo? O STOP sai sozinho.</p>
+      <p class="muted" style="margin:2px 0 0">STOP sozinho: tudo preenchido ou tempo zerado.</p>
     </div>
+    <div class="clock" id="gClock"><span id="gTime">2:00</span><small>restam</small></div>
   </div>
   <div class="card" style="padding:14px"><div class="prog" id="gProg"></div></div>
   <form id="gForm" class="card" autocomplete="off"></form>
@@ -220,6 +225,7 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
 {
 const CATS=[{t:'Nome'},{t:'Animal'},{t:'Comida'},{t:'CEP',d:'cidade, estado ou país'},{t:'Profissão'},{t:'Minha sogra é…'},{t:'Parte do corpo humano'},{t:'Objeto'}];
 const NC=CATS.length;
+const TEMPO=120000;
 const EASY='ABCDEFGHIJLMNOPQRSTUVZ'.split(''),HARD=['K','W','X','Y'];
 const PREFIX='adedonha-familia-v1-';
 const OPTS={debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}};
@@ -232,7 +238,7 @@ const filled=(s,L)=>starts(s,L)&&norm(s).replace(/ /g,'').length>=2;
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}},del(k){try{localStorage.removeItem(k)}catch(e){}}};
 const rid=()=>Math.random().toString(36).slice(2,10);
 let myId=ls.get('ad-id');if(!myId){myId=rid();ls.set('ad-id',myId)}
-let peer=null,conn=null,isHost=false,S=null,V=null,conns=new Map(),myAns=Array(NC).fill(''),ansRound=-1,sendT=0,autoT=0,autoLeft=0,lastPhase='',lastCatShown=-1,wake=null,retry=0;
+let peer=null,conn=null,isHost=false,S=null,V=null,conns=new Map(),myAns=Array(NC).fill(''),ansRound=-1,sendT=0,autoT=0,autoLeft=0,lastPhase='',lastCatShown=-1,wake=null,retry=0,skew=0,hostTick=0;
 
 function toast(t,ms=2600){const d=document.createElement('div');d.className='toast';d.textContent=t;document.body.appendChild(d);setTimeout(()=>d.remove(),ms)}
 function show(id){for(const s of['home','lobby','play','review','result'])$(s).classList.toggle('hide',s!==id)}
@@ -256,6 +262,7 @@ $('codigo').addEventListener('keydown',e=>{if(e.key==='Enter')$('bEntrar').click
 // ---------- anfitrião ----------
 function startHost(st){
   isHost=true;S=st;keepAwake();
+  if(!hostTick)hostTick=setInterval(()=>{if(isHost&&S&&S.phase==='play'&&S.endAt&&Date.now()>=S.endAt)doStop(null,'time')},250);
   $('lConn').textContent='Abrindo a sala…';show('lobby');render(pub());
   peer=new Peer(PREFIX+S.code,OPTS);
   peer.on('open',()=>{retry=0;$('lConn').textContent='Sala aberta. Deixe esta tela ligada.';broadcast()});
@@ -269,7 +276,7 @@ function startHost(st){
     else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'){$('lConn').textContent='Sem internet… tentando de novo'}
   });
 }
-function pub(){const o={...S};if(S.phase!=='review'&&S.phase!=='result')o.answers={};return o}
+function pub(){const o={...S,now:Date.now()};if(S.phase!=='review'&&S.phase!=='result')o.answers={};return o}
 function save(){ls.set('ad-host',{at:Date.now(),S})}
 function broadcast(){const p=pub();const msg={t:'state',s:p};for(const c of conns.values())if(c.open)try{c.send(msg)}catch(e){}save();render(p)}
 function clean(a){return Array.from({length:NC},(_,i)=>String((a&&a[i])||'').slice(0,40))}
@@ -309,14 +316,14 @@ function draw(){
   const pool=(S.hard?EASY.concat(HARD):EASY).filter(l=>!S.used.includes(l));
   if(!pool.length){toast('Acabaram as letras! Toque em Novo jogo para recomeçar.',4000);return}
   const L=pool[Math.floor(Math.random()*pool.length)];
-  S.letter=L;S.used.push(L);S.round++;S.phase='roll';S.answers={};S.votes={};S.ready={};S.gained={};S.stopBy='';S.cat=0;
+  S.letter=L;S.used.push(L);S.round++;S.phase='roll';S.answers={};S.votes={};S.ready={};S.gained={};S.stopBy='';S.stopWhy='';S.endAt=0;S.cat=0;
   S.players.forEach(p=>p.filled=0);
   broadcast();
-  setTimeout(()=>{if(S.phase==='roll'){S.phase='play';broadcast()}},3200);
+  setTimeout(()=>{if(S.phase==='roll'){S.phase='play';S.endAt=Date.now()+TEMPO;broadcast()}},3200);
 }
-function doStop(pid){
+function doStop(pid,why){
   if(S.phase!=='play')return;
-  const p=S.players.find(p=>p.id===pid);S.stopBy=p?p.name:'';S.phase='stopping';broadcast();
+  const p=S.players.find(p=>p.id===pid);S.stopBy=p?p.name:'';S.stopWhy=why||'';S.phase='stopping';broadcast();
   setTimeout(()=>{S.phase='review';S.cat=0;broadcast()},2200);
 }
 function checkReady(){
@@ -363,7 +370,7 @@ function startClient(code,name){
     let opened=false;
     const to=setTimeout(()=>{if(!opened){try{conn.close()}catch(e){}$('lConn').textContent='Demorando… tentando de novo';connect()}},12000);
     conn.on('open',()=>{opened=true;clearTimeout(to);$('lConn').textContent='';conn.send({t:'join',id:myId,name});if(S&&(S.phase==='play'||S.phase==='stopping'))sendAns('ans')});
-    conn.on('data',m=>{if(m&&m.t==='state'){S=m.s;render(S)}});
+    conn.on('data',m=>{if(m&&m.t==='state'){S=m.s;skew=(m.s.now||Date.now())-Date.now();render(S)}});
     conn.on('close',()=>{clearTimeout(to);if(opened){toast('Conexão caiu, voltando…');setTimeout(connect,1500)}});
   };
   peer.on('open',connect);
@@ -399,14 +406,24 @@ function render(s){
     const lock=s.phase!=='play';document.querySelectorAll('#gForm input').forEach(i=>i.disabled=lock);
     if(s.phase==='stopping'&&lastPhase!=='stopping'){
       sendAns('ans');
-      $('stopMsg').textContent=s.stopBy?(s.stopBy===(me&&me.name)?'Você completou tudo!':s.stopBy+' completou tudo!'):'O anfitrião encerrou a rodada';
+      $('stopMsg').textContent=s.stopWhy==='time'?'Acabou o tempo!':s.stopBy?(s.stopBy===(me&&me.name)?'Você completou tudo!':s.stopBy+' completou tudo!'):'O anfitrião encerrou a rodada';
       try{navigator.vibrate&&navigator.vibrate([200,80,200])}catch(e){}
     }
   }
+  tickClock();
   if(s.phase==='review')renderReview(s);
   if(s.phase==='result')renderResult(s);
   lastPhase=s.phase;
 }
+function tickClock(){
+  if(!V||$('play').classList.contains('hide'))return;
+  if(V.phase==='stopping')return;
+  const left=V.phase==='play'&&V.endAt?Math.max(0,V.endAt-(Date.now()+skew)):TEMPO;
+  const sec=Math.ceil(left/1000);
+  $('gTime').textContent=Math.floor(sec/60)+':'+String(sec%60).padStart(2,'0');
+  $('gClock').classList.toggle('low',sec<=20);
+}
+setInterval(tickClock,250);
 function spin(L){
   const r=$('roller');r.classList.remove('done');$('rollMsg').textContent='';const pool=V.hard?EASY.concat(HARD):EASY;let n=0;
   const tick=()=>{n++;if(n<22){r.textContent=pool[Math.floor(Math.random()*pool.length)];setTimeout(tick,60+n*6)}else{r.textContent=L;r.classList.add('done');$('rollMsg').textContent='Valendo! Letra '+L}};tick();
