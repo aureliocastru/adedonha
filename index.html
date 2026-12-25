@@ -381,7 +381,7 @@ async function lookup(q,cat){
     let sec=x.slice(i+13);const nx=sec.search(/\n= [^=\n]+ =\n/);if(nx>=0)sec=sec.slice(0,nx);
     let keep=false;const out=[];
     for(const ln of sec.split('\n')){const h=ln.match(/^(=+)\s*(.*?)\s*=+$/);if(h){keep=h[1].length===2&&!/etimologia|pronuncia|ver tambem|referencias|nota/.test(norm(h[2]));continue}if(keep&&ln.trim())out.push(ln.trim())}
-    const d=out.slice(1).join(' ');return d?{src:'Wikcionário',title:t,txt:d,url:link('pt.wiktionary.org',t)}:null}))).filter(Boolean);
+    const d=out.slice(1).join(' ');return d?{src:'Wikcionário',title:t,txt:d,lines:out.slice(1),url:link('pt.wiktionary.org',t)}:null}))).filter(Boolean);
   const kw=KW[cat];
   let hit=kw?wkd.find(d=>kw.test(norm(d.txt))):wkd[0];
   let wpd=[];
@@ -389,7 +389,8 @@ async function lookup(q,cat){
   if(!hit&&cat==='Nome'&&people.length>=2)hit={src:'Wikipédia',title:q,txt:'Nome de pessoas como '+people.slice(0,3).join(', ')+'.',url:'https://pt.wikipedia.org/w/index.php?search='+encodeURIComponent(q)};
   const d=hit||wkd[0]||wpd[0];
   if(!d)return{st:'notfound'};
-  return{st:hit?'found':'wrongcat',src:d.src,title:d.title,txt:d.txt.slice(0,240),url:d.url};
+  const show=d.lines?((kw&&d.lines.find(l=>kw.test(norm(l))))||d.lines[0]):d.txt;
+  return{st:hit?'found':'wrongcat',src:d.src,title:d.title,txt:show.slice(0,200),url:d.url};
 }
 function draw(){
   if(S.phase==='roll'||S.phase==='play'||S.phase==='stopping')return;
