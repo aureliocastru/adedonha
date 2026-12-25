@@ -97,6 +97,11 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
 .vote button{min-height:40px;padding:6px 12px;font-size:14px}
 .vote button.on-ok{background:var(--ok)}
 .vote button.on-no{background:var(--acc)}
+.vote button.on-dv{background:#f59f00;color:#1d1a3a}
+.busca{grid-column:1/3;background:#f6f3e8;border-radius:12px;padding:8px 10px;font-size:14px;line-height:1.35}
+.busca b{display:block;font-size:13px}
+.busca.ok b{color:#0b7a5d}.busca.no b{color:#c92a2a}
+.busca a{color:var(--blue);font-weight:800}
 .done{background:rgba(255,255,255,.55);border-radius:16px;padding:6px;margin-top:4px}
 .done h4{margin:6px 8px;font-size:13px;color:var(--soft)}
 .dr{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:10px;align-items:center;width:100%;min-height:44px;background:transparent;color:var(--ink);box-shadow:none;border-radius:12px;padding:6px 10px;text-align:left;font-weight:700}
@@ -197,7 +202,7 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
   <p class="muted" style="margin:0" id="rRound"></p>
   <div class="steps" id="rSteps"></div>
   <div class="cathead"><div><p class="muted" style="margin:0" id="rStep"></p><h2 id="rCat"></h2></div><div class="letter" style="width:62px;height:62px;font-size:44px;line-height:62px;border-radius:18px" id="rLetter"></div></div>
-  <p class="muted" style="margin:-4px 0 12px">Julgue cada resposta com <b>Valeu</b> ou <b>Não valeu</b>: ela sai da sua lista. Se a maioria disser que não, fica zero.</p>
+  <p class="muted" style="margin:-4px 0 12px">Julgue cada resposta: <b>Valeu</b>, <b>Dúvida</b> ou <b>Não valeu</b>. Se a maioria disser que não, fica zero. Se metade ou mais pedir dúvida, o jogo busca a palavra no dicionário e na Wikipédia e decide.</p>
   <div id="rList"></div>
   <div class="foot"><div class="in">
     <span class="muted" id="rReady"></span>
@@ -324,8 +329,10 @@ function hostHandle(m,pid){
     if(S.phase==='play')broadcast();return;
   }
   if(m.t==='vote'&&S.phase==='review'&&m.cat===S.cat&&m.target!==pid&&S.answers[m.target]){
-    const k=S.cat+':'+m.target;const arr=S.votes[k]||[];const i=arr.indexOf(pid);
-    if(m.no&&i<0)arr.push(pid);if(!m.no&&i>=0)arr.splice(i,1);S.votes[k]=arr;broadcast();return;
+    const k=S.cat+':'+m.target;const ch=m.c||(m.no?'no':'ok');
+    S.doubt=S.doubt||{};const no=(S.votes[k]||[]).filter(x=>x!==pid),dv=(S.doubt[k]||[]).filter(x=>x!==pid);
+    if(ch==='no')no.push(pid);if(ch==='doubt')dv.push(pid);S.votes[k]=no;S.doubt[k]=dv;
+    maybeCheck(k,m.target);broadcast();return;
   }
   if(m.t==='ready'&&S.phase==='review'&&m.cat===S.cat){
     const r=S.ready[S.cat]||[];const i=r.indexOf(pid);if(m.on&&i<0)r.push(pid);if(!m.on&&i>=0)r.splice(i,1);S.ready[S.cat]=r;
@@ -340,12 +347,35 @@ function hostHandle(m,pid){
   else if(m.t==='skip'&&S.phase==='review'){nextCat()}
   else if(m.t==='reset'){S.players.forEach(p=>p.score=0);S.used=[];S.round=0;S.phase='lobby';S.letter='';S.gained={};S.answers={};broadcast()}
 }
+function maybeCheck(k,target){
+  S.check=S.check||{};if(S.check[k])return;
+  const dv=(S.doubt[k]||[]).filter(x=>x!==target);
+  const voters=S.players.filter(p=>p.id!==target&&p.on).length;
+  if(!dv.length||dv.length*2<voters)return;
+  const c=+k.split(':')[0];const a=((S.answers[target]||[])[c]||'').trim();const rid0=S.rid;
+  S.check[k]={st:'busy'};
+  lookup(a).then(res=>{if(S.rid!==rid0)return;S.check[k]=res;broadcast()}).catch(()=>{if(S.rid!==rid0)return;S.check[k]={st:'error'};broadcast()});
+}
+async function lookup(q){
+  const n=norm(q);const base=t=>t.replace(/\s*\(.*\)\s*$/,'');
+  const api=(h,x)=>fetch('https://'+h+'/w/api.php?format=json&origin=*&'+x).then(r=>{if(!r.ok)throw 0;return r.json()});
+  const find=h=>api(h,'action=query&list=search&srlimit=10&srsearch='+encodeURIComponent(q)).then(j=>((j.query&&j.query.search)||[]).map(x=>x.title).find(t=>norm(base(t))===n)||'');
+  const [wk,wp]=await Promise.allSettled([find('pt.wiktionary.org'),find('pt.wikipedia.org')]);
+  if(wk.status==='rejected'&&wp.status==='rejected')throw 0;
+  const a=wk.value,b=wp.value;
+  if(!a&&!b)return{st:'notfound'};
+  if(b){
+    let txt='';try{const j=await api('pt.wikipedia.org','action=query&prop=extracts&exintro=1&explaintext=1&exsentences=2&redirects=1&titles='+encodeURIComponent(b));const pg=Object.values(j.query.pages)[0];txt=(pg&&pg.extract)||''}catch(e){}
+    return{st:'found',src:'Wikipédia',title:b,txt:txt.slice(0,240),url:'https://pt.wikipedia.org/wiki/'+encodeURIComponent(b.replace(/ /g,'_'))};
+  }
+  return{st:'found',src:'Wikcionário',title:a,txt:'',url:'https://pt.wiktionary.org/wiki/'+encodeURIComponent(a.replace(/ /g,'_'))};
+}
 function draw(){
   if(S.phase==='roll'||S.phase==='play'||S.phase==='stopping')return;
   const pool=(S.hard?EASY.concat(HARD):EASY).filter(l=>!S.used.includes(l));
   if(!pool.length){toast('Acabaram as letras! Toque em Novo jogo para recomeçar.',4000);return}
   const L=pool[Math.floor(Math.random()*pool.length)];
-  S.letter=L;S.used.push(L);S.round++;S.rid=rid();S.phase='roll';S.answers={};S.votes={};S.ready={};S.gained={};S.stopBy='';S.stopWhy='';S.endAt=0;S.outRound={};S.notice=null;S.cat=0;
+  S.letter=L;S.used.push(L);S.round++;S.rid=rid();S.phase='roll';S.answers={};S.votes={};S.ready={};S.gained={};S.stopBy='';S.stopWhy='';S.endAt=0;S.outRound={};S.notice=null;S.doubt={};S.check={};S.cat=0;
   S.players.forEach(p=>p.filled=0);
   broadcast();
   setTimeout(()=>{if(S.phase==='roll'){S.phase='play';S.endAt=Date.now()+TEMPO;broadcast()}},3200);
@@ -372,10 +402,13 @@ function verdict(s,c,pid){
   const a=(s.answers[pid]||[])[c]||'';
   if(!norm(a))return{a,st:'empty'};
   if(!starts(a,s.letter))return{a,st:'letter'};
-  const no=(s.votes[c+':'+pid]||[]).filter(v=>v!==pid);
+  const k=c+':'+pid;const ck=s.check&&s.check[k];
+  const no=(s.votes[k]||[]).filter(v=>v!==pid);const dv=((s.doubt||{})[k]||[]).filter(v=>v!==pid);
   const voters=s.players.filter(p=>p.id!==pid&&(p.on||no.includes(p.id))).length;
-  if(no.length&&no.length*2>voters)return{a,st:'voted',no:no.length,voters};
-  return{a,st:'ok',no:no.length,voters};
+  if(ck&&ck.st==='found')return{a,st:'ok',no:no.length,dv:dv.length,voters,ck};
+  if(ck&&ck.st==='notfound')return{a,st:'search',no:no.length,dv:dv.length,voters,ck};
+  if(no.length&&no.length*2>voters)return{a,st:'voted',no:no.length,dv:dv.length,voters,ck};
+  return{a,st:'ok',no:no.length,dv:dv.length,voters,ck};
 }
 function calc(s){
   const out={};const ids=s.players.map(p=>p.id);
@@ -507,19 +540,26 @@ function renderReview(s){
     const k=norm(v.a);const col=v.st==='ok'&&gcol[k];
     let tags='';
     if(v.st==='voted')tags+=`<span class="tag no">não valeu (${v.no} de ${v.voters})</span>`;
-    if(v.st==='ok'&&v.no)tags+=`<span class="tag">${v.no} contra de ${v.voters}</span>`;
+    if(v.st==='ok'&&v.no&&!v.ck)tags+=`<span class="tag">${v.no} contra de ${v.voters}</span>`;
+    if(v.dv&&!v.ck)tags+=`<span class="tag" style="background:#ffe8a3">dúvida (${v.dv} de ${v.voters})</span>`;
+    let busca='';const ck=v.ck;
+    if(ck&&ck.st==='busy')busca='<div class="busca"><b>Buscando no dicionário…</b></div>';
+    if(ck&&ck.st==='error')busca='<div class="busca"><b>A busca não respondeu — vale o voto de vocês</b></div>';
+    if(ck&&ck.st==='found')busca=`<div class="busca ok"><b>Busca: achei — valeu</b>${esc(ck.txt||('“'+ck.title+'” está no '+ck.src))} <a href="${esc(ck.url)}" target="_blank" rel="noopener">ver no ${esc(ck.src)}</a></div>`;
+    if(ck&&ck.st==='notfound')busca='<div class="busca no"><b>Busca: não achei no dicionário nem na Wikipédia — não valeu</b></div>';
     if(col)tags+=`<span class="tag dup" style="background:${col}">igual (${groups[k].length})</span>`;
-    const vote=mine?'<span class="vote muted">sua resposta</span>':`<span class="vote"><button data-t="${esc(p.id)}" data-no="0" class="on-ok">Valeu</button><button data-t="${esc(p.id)}" data-no="1" class="on-no">Não valeu</button></span>`;
+    const vote=mine?'<span class="vote muted">sua resposta</span>':(ck&&ck.st!=='error')?'':`<span class="vote"><button data-t="${esc(p.id)}" data-c="ok" class="on-ok">Valeu</button><button data-t="${esc(p.id)}" data-c="doubt" class="on-dv">Dúvida</button><button data-t="${esc(p.id)}" data-c="no" class="on-no">Não valeu</button></span>`;
     const pt=(pts[p.id]||[])[c]||0;
-    return `<div class="ans ${v.st==='ok'?'':'inv'}" style="${col?'border-color:'+col:''}"><span class="who">${esc(p.name)}</span><span class="pts">+${pt}<small>pontos</small></span><span class="txt">${v.st==='empty'?'—':esc(v.a)}</span><span class="tags">${tags}${vote}</span></div>`;
+    return `<div class="ans ${v.st==='ok'?'':'inv'}" style="${col?'border-color:'+col:''}"><span class="who">${esc(p.name)}</span><span class="pts">+${pt}<small>pontos</small></span><span class="txt">${v.st==='empty'?'—':esc(v.a)}</span><span class="tags">${tags}${vote}</span>${busca}</div>`;
   };
   const pend=[],done=[];let me=null;
-  list.forEach(p=>{const v=verdict(s,c,p.id);if(p.id===myId)me=p;else if((v.st==='ok'||v.st==='voted')&&!judged.has(jk(s,c,p.id)))pend.push(p);else done.push(p)});
-  const row=p=>{const v=verdict(s,c,p.id);const pt=(pts[p.id]||[])[c]||0;const iNo=(s.votes[c+':'+p.id]||[]).includes(myId);
+  const srch=[];
+  list.forEach(p=>{const v=verdict(s,c,p.id);if(p.id===myId)me=p;else if(v.ck&&v.ck.st!=='error')srch.push(p);else if((v.st==='ok'||v.st==='voted')&&!judged.has(jk(s,c,p.id)))pend.push(p);else done.push(p)});
+  const row=p=>{const v=verdict(s,c,p.id);const pt=(pts[p.id]||[])[c]||0;const iNo=(s.votes[c+':'+p.id]||[]).includes(myId),iDv=((s.doubt||{})[c+':'+p.id]||[]).includes(myId);
     const can=v.st==='ok'||v.st==='voted';
-    const m=v.st==='empty'?['em branco','#9a96b0']:v.st==='letter'?['não começa com '+s.letter,'#ff5a4e']:iNo?['você: não valeu','#ff5a4e']:['você: valeu','#14a37f'];
+    const m=v.st==='empty'?['em branco','#9a96b0']:v.st==='letter'?['não começa com '+s.letter,'#ff5a4e']:iNo?['você: não valeu','#ff5a4e']:iDv?['você: dúvida','#e08e00']:['você: valeu','#14a37f'];
     return `<button type="button" class="dr" ${can?`data-re="${esc(p.id)}" aria-label="Julgar de novo"`:'disabled style="opacity:1"'}><span class="a">${esc(p.name)} · <b>${v.st==='empty'?'—':esc(v.a)}</b></span><span class="m" style="background:${m[1]}">${m[0]}</span><span>+${pt}</span></button>`};
-  $('rList').innerHTML=(me&&verdict(s,c,myId).st!=='empty'?card(me):'')+pend.map(card).join('')
+  $('rList').innerHTML=(me&&verdict(s,c,myId).st!=='empty'?card(me):'')+srch.map(card).join('')+pend.map(card).join('')
     +(!pend.length?'<div class="allset">Tudo julgado nesta categoria ✓</div>':'')
     +(done.length?`<div class="done"><h4>Já julgadas — toque para mudar</h4>${done.map(row).join('')}</div>`:'');
   const on=s.players.filter(p=>p.on);const r=s.ready[c]||[];const imReady=r.includes(myId);
@@ -535,7 +575,7 @@ $('rList').addEventListener('click',e=>{
   const re=e.target.closest('button[data-re]');if(re){judged.delete(jk(V,V.cat,re.dataset.re));render(V);return}
   const b=e.target.closest('button[data-t]');if(!b)return;
   judged.add(jk(V,V.cat,b.dataset.t));
-  send({t:'vote',cat:V.cat,target:b.dataset.t,no:b.dataset.no==='1'});
+  send({t:'vote',cat:V.cat,target:b.dataset.t,c:b.dataset.c,no:b.dataset.c==='no'});
   if(!isHost)render(V);
   if(!document.querySelector('#rList button[data-t]')&&!(V.ready[V.cat]||[]).includes(myId))send({t:'ready',cat:V.cat,on:true});
 });
