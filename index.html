@@ -301,7 +301,7 @@ function startHost(st){
 function fled(p,why){
   S.outRound=S.outRound||{};S.outRound[p.id]=true;delete S.answers[p.id];p.filled=0;
   if(p.id!==S.host)p.on=false;
-  S.notice={t:p.name+(p.id===S.host?' saiu da tela e perdeu esta rodada':' '+why),at:Date.now()};
+  S.notice={t:p.name+(p.id===S.host?' saiu da tela e está fora desta rodada':' '+why),at:Date.now()};
 }
 function pub(){const o={...S,now:Date.now()};if(S.phase!=='review'&&S.phase!=='result')o.answers={};return o}
 function save(){ls.set('ad-host',{at:Date.now(),S})}
@@ -315,7 +315,7 @@ function hostHandle(m,pid){
     broadcast();return;
   }
   if(!p)return;
-  if(m.t==='fled'){if(S.phase==='play'&&!(S.outRound||{})[pid]){fled(p,'saiu da tela e foi tirado da sala');broadcast()}return}
+  if(m.t==='fled'){if(S.phase==='play'&&!(S.outRound||{})[pid]){fled(p,'saiu da tela e está fora desta rodada');broadcast()}return}
   if((m.t==='ans'||m.t==='stop')&&S.outRound&&S.outRound[pid])return;
   if(m.t==='ans'||m.t==='stop'){
     if(S.phase!=='play'&&S.phase!=='stopping')return;
