@@ -355,7 +355,7 @@ const P=(n,s,g,price)=>({t:'p',n,s,g,price,rent:Math.max(2,Math.round(price*0.07
 const R=(n,s)=>({t:'r',n,s,price:200});
 const U=(n,s)=>({t:'u',n,s,price:150});
 const T=(n,amt)=>({t:'tax',n,s:n,amt});
-const C=d=>({t:'card',d,n:d==='boi'?'Boi-Bumbá':'Festa Junina',s:d==='boi'?'Boi-Bumbá':'Festa Junina'});
+const C=d=>({t:'card',d,n:d==='boi'?'Prefeitura':'Festa Junina',s:d==='boi'?'Prefeitura':'Festa Junina'});
 const B=[
  {t:'go',n:'Partida',s:'Partida'},
  P('Pedreiras','Pedreiras',1,60),C('fj'),P('Coroatá','Coroatá',1,70),T('Imposto de renda',200),
@@ -614,8 +614,8 @@ function land(p){
 function drawCard(p,d){
   if(!S.decks[d]||!S.decks[d].length)S.decks[d]=shuffle(DECK[d].length);
   const cd=DECK[d][S.decks[d].shift()];
-  S.card={d,x:cd.x,who:p.name,pid:p.id,from:p.pos,at:Date.now()};log(p.name+' tirou '+(d==='boi'?'Boi-Bumbá':'Festa Junina')+': '+cd.x);
-  if(cd.k==='money'){fx(p.id,cd.v,'carta '+(d==='boi'?'Boi-Bumbá':'Festa Junina'));if(cd.v>0)p.money+=cd.v;else pay(p,-cd.v,null)}
+  S.card={d,x:cd.x,who:p.name,pid:p.id,from:p.pos,at:Date.now()};log(p.name+' tirou '+(d==='boi'?'Prefeitura':'Festa Junina')+': '+cd.x);
+  if(cd.k==='money'){fx(p.id,cd.v,'carta '+(d==='boi'?'Prefeitura':'Festa Junina'));if(cd.v>0)p.money+=cd.v;else pay(p,-cd.v,null)}
   else if(cd.k==='go'){moveTo(p,0)}
   else if(cd.k==='move'){moveTo(p,cd.to);land(p)}
   else if(cd.k==='near'){let j=p.pos;do{j=(j+1)%40}while(B[j].t!=='r');moveTo(p,j);land(p)}
@@ -1018,7 +1018,7 @@ function cardWhenArrived(cd){
   const tick=()=>{if((disp[p.id]??cd.from)===cd.from||Date.now()-t0>12000)setTimeout(()=>showCard(cd,()=>{delete hold[p.id]}),350);else setTimeout(tick,100)};tick();
 }
 function showCard(cd,done){
-  $('cBox').className='sorte flip'+(cd.d==='fj'?' fj':'');$('cDeck').textContent=cd.d==='boi'?'Boi-Bumbá':'Festa Junina';$('cTxt').textContent=cd.x;$('cWho').textContent='Carta de '+cd.who;
+  $('cBox').className='sorte flip'+(cd.d==='fj'?' fj':'');$('cDeck').textContent=cd.d==='boi'?'Prefeitura':'Festa Junina';$('cTxt').textContent=cd.x;$('cWho').textContent='Carta de '+cd.who;
   $('ovCard').classList.remove('hide');clearTimeout(showCard.t);showCard.done=done;showCard.t=setTimeout(hideCard,4200);
 }
 function hideCard(){clearTimeout(showCard.t);$('ovCard').classList.add('hide');const d=showCard.done;showCard.done=null;if(d)d()}
