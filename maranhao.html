@@ -209,6 +209,21 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
 .offbox b{font:800 20px/1.15 "Baloo 2",sans-serif}
 .empty{background:#fff;border-radius:16px;padding:18px;text-align:center;color:var(--soft);font-weight:700}
 @media(max-width:979px){#game .extra{display:none}}
+.dice3{display:flex;gap:clamp(10px,3cqw,22px);perspective:600px;margin:2px 0 4px}
+.dwrap{--ds:clamp(30px,8.5cqw,62px);width:var(--ds);height:var(--ds);position:relative}
+.dwrap .dsh{position:absolute;left:8%;right:8%;bottom:-14%;height:16%;border-radius:50%;background:rgba(0,0,0,.25);filter:blur(2px)}
+.dwrap.bounce{animation:dbounce 1.15s cubic-bezier(.3,.6,.4,1)}
+.dwrap.bounce .dsh{animation:dshadow 1.15s cubic-bezier(.3,.6,.4,1)}
+@keyframes dbounce{0%{transform:translateY(0)}18%{transform:translateY(-75%)}38%{transform:translateY(0)}52%{transform:translateY(-30%)}66%{transform:translateY(0)}78%{transform:translateY(-10%)}88%,100%{transform:translateY(0)}}
+@keyframes dshadow{18%{transform:scale(.5);opacity:.4}38%{transform:none;opacity:1}52%{transform:scale(.75)}66%{transform:none}}
+.cube{width:100%;height:100%;position:relative;transform-style:preserve-3d}
+.face{position:absolute;inset:0;background:#fff;border:2px solid #d5dae6;border-radius:18%;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:14%;box-shadow:inset 0 0 calc(var(--ds)*.12) rgba(0,0,0,.12);backface-visibility:hidden}
+.face i{display:block;margin:auto;width:70%;height:70%;border-radius:50%}
+.face i.on{background:radial-gradient(circle at 35% 35%,#3a4a6b,#0e1a33)}
+.face.f1 i.on{background:radial-gradient(circle at 35% 35%,#ff6b6b,#c92a2a);width:95%;height:95%}
+.f1{transform:translateZ(calc(var(--ds)/2))}.f6{transform:rotateY(180deg) translateZ(calc(var(--ds)/2))}
+.f2{transform:rotateY(90deg) translateZ(calc(var(--ds)/2))}.f5{transform:rotateY(-90deg) translateZ(calc(var(--ds)/2))}
+.f3{transform:rotateX(90deg) translateZ(calc(var(--ds)/2))}.f4{transform:rotateX(-90deg) translateZ(calc(var(--ds)/2))}
 .toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:800;z-index:40;max-width:92vw;text-align:center}
 .conn{font-size:13px;font-weight:800;text-align:center;color:#c9d6f5;margin-top:6px}
 .rank .pl .m{font-size:22px}
@@ -593,13 +608,22 @@ function send(m){if(isHost)hostHandle(m,myId);else if(conn&&conn.open)conn.send(
 // ---------- desenho do tabuleiro ----------
 function gpos(i){if(i<=10)return[11,11-i];if(i<=20)return[11-(i-10),1];if(i<=30)return[1,1+(i-20)];return[1+(i-30),11]}
 const ICON={go:'→',jail:'▦',free:'☀',gojail:'⚑',card:'?',tax:'$',r:'⛴',u:'⚡'};
+const PIPS=[[5],[1,9],[1,5,9],[1,3,7,9],[1,3,5,7,9],[1,3,4,6,7,9]];
+const FACES=[1,2,3,4,5,6].map(v=>`<div class="face f${v}">${[1,2,3,4,5,6,7,8,9].map(k=>`<i${PIPS[v-1].includes(k)?' class="on"':''}></i>`).join('')}</div>`).join('');
+const FACE_ROT={1:[0,0],2:[0,-90],3:[-90,0],4:[90,0],5:[0,90],6:[0,180]};
+const spin={d1:[0,0],d2:[0,0]};
+function setDie(id,v,roll){const el=$(id),[fx,fy]=FACE_ROT[v]||[0,0];let [sx,sy]=spin[id];
+  if(roll){sx+=360*(2+Math.floor(Math.random()*2));sy+=360*(2+Math.floor(Math.random()*2));spin[id]=[sx,sy]}
+  el.style.transition=roll?'transform 1.15s cubic-bezier(.15,.75,.3,1)':'none';
+  el.style.transform=`rotateX(${sx+fx+(roll?(Math.random()<.5?-1:1)*0:0)}deg) rotateY(${sy+fy}deg)`;
+  if(roll){const w=el.parentNode;w.classList.remove('bounce');void w.offsetWidth;w.classList.add('bounce')}}
 function buildBoard(){
   $('board').innerHTML=B.map((c,i)=>{const [r,col]=gpos(i);const corner=i%10===0;
     const band=c.t==='p'?`<span class="band" id="h${i}" style="background:${G[c.g].c}"></span>`:'';
     const ic=c.t!=='p'?`<span class="ic">${c.t==='r'&&/Aero/.test(c.n)?'✈':c.t==='r'&&/Ferrovia/.test(c.s)?'≡':c.t==='u'&&/Água/.test(c.s)?'≈':ICON[c.t]}</span>`:'';
     const pr=(c.price?`<small>${c.price}</small>`:c.amt?`<small>${c.amt}</small>`:'')+(c.price?`<span class="ob" id="o${i}"></span>`:'');
     return `<div class="cell t-${c.t}${corner?' corner':''}" id="c${i}" data-i="${i}" style="grid-row:${r};grid-column:${col}" role="button" aria-label="${esc(c.n)}">${band}<b>${esc(c.s)}</b>${ic}${pr}<span class="tk" id="k${i}"></span></div>`}).join('')
-    +`<div class="mid"><div class="stripes"><i style="background:#1c3f94"></i><i style="background:#d7263d"></i><i style="background:#fff;outline:1px solid #ddd"></i><i style="background:#111"></i></div><h2>Negócios no Maranhão</h2><div class="dice"><div class="die" id="d1">1</div><div class="die" id="d2">1</div></div><div class="turn" id="mTurn"></div><div class="logs" id="mLog"></div></div><div class="pawns" id="pawns"></div>`;
+    +`<div class="mid"><div class="stripes"><i style="background:#1c3f94"></i><i style="background:#d7263d"></i><i style="background:#fff;outline:1px solid #ddd"></i><i style="background:#111"></i></div><h2>Negócios no Maranhão</h2><div class="dice3"><div class="dwrap" id="w1"><div class="cube" id="d1">${FACES}</div><i class="dsh"></i></div><div class="dwrap" id="w2"><div class="cube" id="d2">${FACES}</div><i class="dsh"></i></div></div><div class="turn" id="mTurn"></div><div class="logs" id="mLog"></div></div><div class="pawns" id="pawns"></div>`;
 }
 buildBoard();
 $('board').addEventListener('click',e=>{const c=e.target.closest('.cell');if(c)openDlg(+c.dataset.i)});
@@ -664,9 +688,10 @@ function render0(s){
 function renderMid(s){
   const ct=s.players[s.turn];
   const da=s.diceAt||0;
-  if(lastDice===null||da===lastDice){if(lastDice===null)lastDice=da;if(!$('d1').classList.contains('roll')){$('d1').textContent=s.dice[0];$('d2').textContent=s.dice[1]}}
-  else{lastDice=da;const ds=['d1','d2','s1','s2'].map($);ds.forEach(d=>d.classList.add('roll'));lastDiceShow=Date.now();let n=0;
-    const iv=setInterval(()=>{ds.forEach(d=>d.textContent=1+Math.floor(Math.random()*6));if(++n>9){clearInterval(iv);ds.forEach((d,k)=>{d.classList.remove('roll');d.textContent=V.dice[k%2]})}},70)}
+  if(lastDice===null||da===lastDice){if(lastDice===null){lastDice=da;setDie('d1',s.dice[0]);setDie('d2',s.dice[1])}}
+  else{lastDice=da;setDie('d1',s.dice[0],true);setTimeout(()=>setDie('d2',s.dice[1],true),90);
+    const ds=['s1','s2'].map($);ds.forEach(d=>d.classList.add('roll'));lastDiceShow=Date.now();let n=0;
+    const iv=setInterval(()=>{ds.forEach(d=>d.textContent=1+Math.floor(Math.random()*6));if(++n>14){clearInterval(iv);ds.forEach((d,k)=>{d.classList.remove('roll');d.textContent=V.dice[k]})}},75)}
   if(!$('s1').classList.contains('roll')){$('s1').textContent=s.dice[0];$('s2').textContent=s.dice[1]}
   $('mTurn').innerHTML=ct?`<span class="dot" style="background:${ct.color}"></span>Vez de ${esc(ct.name)}${ct.id===myId?' (você)':''}`:'';
   $('mLog').innerHTML=s.log.slice(-5).reverse().map(t=>`<div>${esc(t)}</div>`).join('');
