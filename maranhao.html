@@ -291,6 +291,13 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
 .tch{display:inline-block;margin:0 4px 4px 0;padding:4px 8px;border-radius:8px;font-weight:800;font-size:13px}.tch.money{background:#d3f9d8;color:#0b7a5d}
 @media(max-width:979px){.bcol{top:env(safe-area-inset-top,0)}}
 #home,#lobby,#over{padding-top:env(safe-area-inset-top,0)}
+.cell.brand{background:var(--lbg)!important}
+.cell.brand .ct{justify-content:center;gap:2px}
+.cell.brand .lg{display:block;max-width:90%;max-height:62%;object-fit:contain;margin:auto auto 0}
+.cell.brand small{margin-bottom:auto}
+.cell.brand[style*="#fc5b0a"] small{color:#fff}
+.cell.brand.own{box-shadow:inset 0 0 0 clamp(2px,.6cqw,4px) var(--own)}
+.mc.lgc img{height:20px;width:auto;vertical-align:middle;margin-right:6px;border-radius:3px}.mc.lgc{display:flex;flex-wrap:wrap;align-items:center}.mc.lgc small{flex-basis:100%}
 .toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:800;z-index:40;max-width:92vw;text-align:center}
 .conn{font-size:13px;font-weight:800;text-align:center;color:#c9d6f5;margin-top:6px}
 .rank .pl .m{font-size:22px}
@@ -393,13 +400,14 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
 const G=[null,{c:'#8d5a3b',h:50},{c:'#5fc4e8',h:50},{c:'#e0479e',h:100},{c:'#f28c28',h:100},{c:'#e03131',h:150},{c:'#f7d038',h:150},{c:'#2f9e44',h:200},{c:'#1c3f94',h:200}];
 const P=(n,s,g,price)=>({t:'p',n,s,g,price,rent:Math.max(2,Math.round(price*0.07))});
 const R=(n,s)=>({t:'r',n,s,price:200});
-const U=(n,s,why)=>({t:'u',n,s,why,price:150});
+const LOGO={'ILNET':{src:'logo-ilnet.png',bg:'#fff'},'Produmar':{src:'logo-produmar.png',bg:'#fff'},'Rei TV':{src:'logo-reitv.png',bg:'#fc5b0a'}};
+const U=(n,s,why)=>({t:'u',n,s,why,price:150,logo:LOGO[n]});
 const T=(n,amt)=>({t:'tax',n,s:n,amt});
 const C=d=>({t:'card',d,n:d==='boi'?'Prefeitura':'Festa Junina',s:d==='boi'?'Prefeitura':'Festa Junina'});
 const B=[
  {t:'go',n:'Partida',s:'Partida'},
  P('Pedreiras','Pedreiras',1,60),C('fj'),P('Coroatá','Coroatá',1,70),T('Imposto de renda',200),
- U('CAS Internet','CAS Internet','conta da internet da CAS Internet'),P('Chapadinha','Chapadinha',2,100),C('boi'),P('Santa Inês','Santa Inês',2,100),P('Pinheiro','Pinheiro',2,120),
+ U('ILNET','ILNET','conta da internet da ILNET'),P('Chapadinha','Chapadinha',2,100),C('boi'),P('Santa Inês','Santa Inês',2,100),P('Pinheiro','Pinheiro',2,120),
  {t:'jail',n:'Cadeia (só visitando)',s:'Cadeia'},
  P('Codó','Codó',3,140),U('Equatorial','Equatorial','conta de luz da Equatorial'),P('Bacabal','Bacabal',3,140),P('Timon','Timon',3,160),
  U('Produmar','Produmar','aluguel de máquina pesada na Produmar'),P('Caxias','Caxias',4,180),C('fj'),P('Balsas','Balsas',4,180),P('Açailândia','Açailândia',4,200),
@@ -420,9 +428,9 @@ const WHY={
  'Alcântara':'visita às ruínas históricas de Alcântara','Raposa':'peixada na beira da praia na Raposa','Paço do Lumiar':'fim de semana em Paço do Lumiar',
  'São José de Ribamar':'romaria e almoço em São José de Ribamar','Imperatriz':'hotel em Imperatriz, a capital do Tocantins maranhense','São Mateus do Maranhão':'noite de festa em São Mateus do Maranhão',
  'São Luís – Centro Histórico':'hospedagem num casarão do Centro Histórico de São Luís','Aeroporto de São Luís':['passagem de avião saindo de São Luís','taxa de embarque no Aeroporto de São Luís'],
- 'CAS Internet':['Maratonou série a noite toda: conta da CAS Internet','O sobrinho baixou 300 jogos no seu Wi-Fi: conta da CAS Internet','Internet tão boa que até o vizinho descobriu a senha: conta da CAS Internet',
-   'Ficou 6 horas vendo vídeo de gatinho: conta da CAS Internet','Mandou 2 mil áudios no grupo da família: conta da CAS Internet','Colocou fibra óptica até no galinheiro: conta da CAS Internet',
-   'A sogra descobriu as redes sociais: conta da CAS Internet','Ganhou a discussão no grupo da família com 40 prints: conta da CAS Internet'],
+ 'ILNET':['Maratonou série a noite toda: conta da ILNET','O sobrinho baixou 300 jogos no seu Wi-Fi: conta da ILNET','Internet tão boa que até o vizinho descobriu a senha: conta da ILNET',
+   'Ficou 6 horas vendo vídeo de gatinho: conta da ILNET','Mandou 2 mil áudios no grupo da família: conta da ILNET','Colocou fibra óptica até no galinheiro: conta da ILNET',
+   'A sogra descobriu as redes sociais: conta da ILNET','Ganhou a discussão no grupo da família com 40 prints: conta da ILNET'],
  'Equatorial':['Deixou o ar-condicionado ligado a noite toda: conta de luz da Equatorial','Passou a roupa da família inteira: conta de luz da Equatorial','Freezer cheio de juçara: conta de luz da Equatorial'],
  'Produmar':['Alugou uma retroescavadeira para cavar a piscina: Produmar','Pegou uma escavadeira para abrir a estrada do sítio: Produmar','Precisou de um guindaste para subir a caixa d’água: Produmar'],
  'Rei TV':['Assinou o pacote de futebol para ver o Sampaio: mensalidade da Rei TV','Maratona de novela com a sogra: mensalidade da Rei TV','Pacote de filmes para o fim de semana: mensalidade da Rei TV'],
@@ -787,9 +795,10 @@ function setDie(id,v,roll){const el=$(id),[fx,fy]=FACE_ROT[v]||[0,0];let [sx,sy]
 function buildBoard(){
   $('board').innerHTML=B.map((c,i)=>{const [r,col]=gpos(i);const corner=i%10===0;
     const band=c.t==='p'?`<span class="band" id="h${i}" style="background:${G[c.g].c}"></span>`:'';
-    const ic=c.t!=='p'?`<span class="ic">${/Aero/.test(c.n)?'✈':/Equatorial/.test(c.n)?'⚡':/CAEMA/.test(c.n)?'≈':/CAS/.test(c.n)?'@':/Rei TV/.test(c.n)?'TV':/Produmar/.test(c.n)?'⚙':ICON[c.t]}</span>`:'';
+    const ic=c.t!=='p'?`<span class="ic">${/Aero/.test(c.n)?'✈':/Equatorial/.test(c.n)?'⚡':/CAEMA/.test(c.n)?'≈':/Rei TV/.test(c.n)?'TV':/Produmar/.test(c.n)?'⚙':ICON[c.t]}</span>`:'';
     const pr=(c.price?`<small>${c.price}</small>`:c.amt?`<small>${c.amt}</small>`:'')+(c.price?`<span class="ob" id="o${i}"></span>`:'');
     const side=corner?'':i<10?' s-b':i<20?' s-l':i<30?' s-t':' s-r';
+    if(c.logo)return `<div class="cell t-${c.t} brand${side}" id="c${i}" data-i="${i}" style="grid-row:${r};grid-column:${col};--lbg:${c.logo.bg}" role="button" aria-label="${esc(c.n)}"><div class="ct"><img class="lg" src="${c.logo.src}" alt="${esc(c.n)}"><small>${c.price}</small><span class="ob" id="o${i}"></span></div><span class="tk" id="k${i}"></span></div>`;
     return `<div class="cell t-${c.t}${corner?' corner':''}${side}" id="c${i}" data-i="${i}" style="grid-row:${r};grid-column:${col}" role="button" aria-label="${esc(c.n)}">${band}<div class="ct"><b>${esc(c.s)}</b>${ic}${pr}</div><span class="tk" id="k${i}"></span></div>`}).join('')
     +`<div class="mid"><div class="stripes"><i style="background:#1c3f94"></i><i style="background:#d7263d"></i><i style="background:#fff;outline:1px solid #ddd"></i><i style="background:#111"></i></div><h2>Negócios no Maranhão</h2><div class="dice3"><div class="dwrap" id="w1"><div class="cube" id="d1">${FACES}</div><i class="dsh"></i></div><div class="dwrap" id="w2"><div class="cube" id="d2">${FACES}</div><i class="dsh"></i></div></div><div class="turn" id="mTurn"></div><div class="logs" id="mLog"></div></div><div class="pawns" id="pawns"></div>`;
 }
@@ -904,6 +913,7 @@ function renderPanel(s){
     $('pGot').textContent='Já entrou no jogo: '+fmt(me.got||0)}
   {const mine=B.map((c,i)=>i).filter(i=>s.owner[i]===myId);
    $('pCards').innerHTML=mine.length?`<h4><span>Suas terras</span><span>${mine.length}</span></h4><div class="mcs">${mine.map(i=>{const c=B[i],h=s.houses[i]||0,col=c.g?G[c.g].c:'#12306e';
+     if(c.logo)return `<button class="mc lgc${s.mort[i]?' mort':''}" data-i="${i}" style="background:${c.logo.bg};color:${c.logo.bg==='#fff'?'#16213b':'#fff'}"><img src="${c.logo.src}" alt=""><b>${esc(c.n)}</b><small>${s.mort[i]?'hipotecada':'aluguel: '+umult(s,myId)+'× os dados'}</small></button>`;
      return `<button class="mc${c.g===2||c.g===6?' lt':''}${s.mort[i]?' mort':''}" data-i="${i}" style="background:${col}"><b>${esc(c.n)}</b><span class="hz">${h===5?'hotel':h?h+(h>1?' casas':' casa'):''}</span><small>${s.mort[i]?'hipotecada':c.t==='u'?'aluguel: '+umult(s,myId)+'× os dados':'aluguel '+fmt(rentOf(s,i,7))}</small></button>`}).join('')}</div>`:''}
   const offMe=!!(s.offer&&s.offer.b===myId);$('tBadge').classList.toggle('hide',!offMe);
   if(!$('ovT').classList.contains('hide'))renderTerras(s);
@@ -1021,6 +1031,7 @@ function deedHTML(i,s){const c=B[i];const col=c.g?G[c.g].c:'#12306e';const dark=
     +tr(-9,'Cada casa custa',fmt(hcost(i)),'sep')+tr(-9,'Hotel custa',fmt(hcost(i))+' + 4 casas')+tr(-9,'Hipoteca vale',fmt(c.price/2))}
   else if(c.t==='r')rows=tr(0,'Aluguel',fmt(100))+tr(-9,'Hipoteca vale',fmt(c.price/2),'sep');
   else rows=UMULT.map((m,k)=>tr(k,k===4?'Com os 5 serviços':'Com '+(k+1)+(k?' serviços':' serviço'),m+'× os dados')).join('')+tr(-9,'Hipoteca vale',fmt(c.price/2),'sep');
+  if(c.logo)return `<div class="deed"><div class="dh" style="background:${c.logo.bg};color:${c.logo.bg==='#fff'?'#16213b':'#fff'};border-bottom:2px solid #e6e9f0"><small>Escritura · serviço</small><img src="${c.logo.src}" alt="${esc(c.n)}" style="display:block;margin:6px auto;max-height:96px;max-width:80%"><div style="font-weight:800">Preço ${fmt(c.price)}</div></div><table>${rows}</table></div>`;
   return `<div class="deed"><div class="dh" style="background:${col};color:${dark?'#16213b':'#fff'}"><small>Escritura · ${c.t==='p'?'cidade':c.t==='r'?'transporte':'serviço'}</small><b>${esc(c.n)}</b><div style="font-weight:800">Preço ${fmt(c.price)}</div></div><table>${rows}</table></div>`}
 function buyDlg(s){
   const me=s.players.find(p=>p.id===myId),ct=s.players[s.turn];const pend=s.pending&&s.pending.k==='buy'&&ct&&ct.id===myId;
