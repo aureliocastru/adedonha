@@ -47,7 +47,7 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
 .game{display:grid;gap:14px;grid-template-columns:minmax(0,1fr)}
 @media(min-width:980px){.game{grid-template-columns:minmax(0,1.25fr) minmax(320px,.75fr);align-items:start}}
 .bwrap{overflow:auto;border-radius:16px;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-.board{display:grid;grid-template-columns:2.1fr repeat(9,minmax(0,1fr)) 2.1fr;grid-template-rows:2.1fr repeat(9,minmax(0,1fr)) 2.1fr;aspect-ratio:1;width:100%;background:#0d2457;gap:2px;padding:2px;border-radius:16px;position:relative;container-type:inline-size}
+.board{display:grid;grid-template-columns:minmax(0,2.1fr) repeat(9,minmax(0,1fr)) minmax(0,2.1fr);grid-template-rows:minmax(0,2.1fr) repeat(9,minmax(0,1fr)) minmax(0,2.1fr);aspect-ratio:1;width:100%;background:#0d2457;gap:2px;padding:2px;border-radius:16px;position:relative;container-type:inline-size}
 .cell{background:var(--board);position:relative;display:flex;flex-direction:column;align-items:center;overflow:hidden;cursor:pointer;padding:0 1px 2px;text-align:center;border-radius:3px}
 .cell .band{display:flex;justify-content:center;gap:1px;width:100%;height:28%;min-height:8px;flex:none;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
 .cell .band svg{height:86%;width:auto;margin-top:4%;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45));animation:pop .4s ease-out both}
@@ -60,7 +60,7 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
 .cell.own.h5:after{content:"";position:absolute;left:18%;right:18%;bottom:6%;top:42%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 24'%3E%3Cpath d='M3 24V6l7-4 7 4v18z' fill='%23d7263d' opacity='.28'/%3E%3Cg fill='%23fff' opacity='.5'%3E%3Crect x='5.5' y='8' width='2.5' height='2.5'/%3E%3Crect x='12' y='8' width='2.5' height='2.5'/%3E%3Crect x='5.5' y='13' width='2.5' height='2.5'/%3E%3Crect x='12' y='13' width='2.5' height='2.5'/%3E%3C/g%3E%3C/svg%3E") center bottom/contain no-repeat;pointer-events:none}
 .cell.built{animation:built 1s ease-out}
 @keyframes built{0%{transform:scale(1)}30%{transform:scale(1.12)}100%{transform:scale(1)}}
-.cell b{font-size:clamp(7.5px,2.25cqw,16px);line-height:1.05;font-weight:800;margin-top:3px;color:#0e1a33;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere}
+.cell b{display:block;max-width:100%;font-size:clamp(7.5px,2.25cqw,16px);line-height:1.08;font-weight:800;margin-top:3px;color:#0e1a33;hyphens:none;-webkit-hyphens:none;overflow-wrap:normal;word-break:keep-all}
 .cell small{font-size:clamp(7px,1.7cqw,12px);color:var(--soft);font-weight:800}
 @container (max-width:560px){.cell small{display:none}.logs div:nth-child(n+3){display:none}.cell .ic{font-size:13px}}
 .cell .tk{position:absolute;left:1px;right:1px;bottom:1px;display:flex;flex-wrap:wrap;justify-content:center;gap:1px}
@@ -243,21 +243,32 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
 .mc:hover,.mc:focus-visible{transform:translateX(-6px)}
 .mc .hz{position:absolute;right:8px;top:5px;font-size:12px;font-weight:800}
 @media(min-width:980px){#pCards{display:block}}
-@media (orientation:landscape) and (max-height:620px){
+@media (orientation:landscape) and (min-width:640px){
+  :root{--pw:clamp(250px,26vw,330px)}
   body.ingame{overflow:hidden}
   body.ingame .wrap{padding:0;max-width:none}
   #game .game{display:block}
-  .bcol{position:fixed;left:0;top:0;bottom:0!important;right:auto;width:min(100dvh,58vw);background:#0d2457}
-  .bwrap{position:absolute;inset:0;border-radius:0;display:grid}
-  .board{margin:auto;width:min(100dvh,58vw);border-radius:0}
-  .bwrap.near{display:block}.bwrap.near .board{width:1020px;margin:0}
-  .panel{position:fixed;left:min(100dvh,58vw);right:0;top:0;bottom:0;max-height:none;border-radius:0;overflow:auto;background:var(--bg);padding:8px calc(8px + env(safe-area-inset-right)) 8px 8px;box-shadow:none}
-  .panel .card{margin-bottom:8px;padding:10px 12px}
-  .fab{position:absolute;top:8px;right:8px;min-height:38px;padding:6px 12px;font-size:13px}.fab.fs{top:52px}
+  .bcol{position:fixed;left:env(safe-area-inset-left,0);top:0;bottom:0!important;right:var(--pw);width:auto;background:#0d2457}
+  .bwrap{position:absolute;inset:0;border-radius:0;display:grid;max-height:none!important}
+  .bwrap:not(.near){display:block;overflow:hidden}.bwrap:not(.near) .board{margin:0;width:100%;height:100%;aspect-ratio:auto;border-radius:0}
+  .bwrap.near{display:block}.bwrap.near .board{width:max(1100px,180dvh);margin:0;aspect-ratio:auto;height:max(1100px,180dvh)}
+  .panel{position:fixed;width:var(--pw);right:0;top:0;bottom:0;left:auto;max-height:none;border-radius:0;overflow:auto;background:var(--bg);padding:8px calc(8px + env(safe-area-inset-right)) 8px 8px;box-shadow:none}
+  .panel .card{margin-bottom:8px;padding:10px}
+  #game .extra{display:none}
+  .fab{position:fixed;top:auto;bottom:calc(8px + env(safe-area-inset-bottom,0));right:calc(8px + env(safe-area-inset-right,0));width:calc(var(--pw) - 16px);min-height:36px;padding:5px 12px;font-size:13px;margin:0;z-index:11}.fab.fs{bottom:calc(52px + env(safe-area-inset-bottom,0))}
+  .panel{padding-bottom:calc(100px + env(safe-area-inset-bottom,0));display:flex;flex-direction:column}
+  #sheet{margin-top:auto;margin-bottom:0}
+  .bcol{z-index:3}.panel{z-index:2}
+  .fab,.fab.fs{top:auto;width:calc((var(--pw) - 24px)/2);bottom:calc(10px + env(safe-area-inset-bottom,0))}.fab:not(.fs){right:calc(8px + env(safe-area-inset-right,0) + (var(--pw) - 24px)/2 + 8px)}
+  .panel{padding-bottom:calc(60px + env(safe-area-inset-bottom,0))}
   #gConn{position:absolute;top:12px;left:10px}
-  .sheet-top .status{font-size:17px}.act .big{min-height:46px;font-size:17px}
-  .saldo b{font-size:24px}#bTerras{min-height:46px}
-  #pCards{display:block}
+  .sheet-top{margin-bottom:8px}.sheet-top .status{font-size:15px}
+  .mini .die{width:24px;height:24px;font-size:14px}
+  .act{gap:6px}.act button{min-height:38px;font-size:14px;padding:6px 10px}.act .big{min-height:44px;font-size:16px}
+  .act .row{gap:6px}
+  .mbar{gap:8px;margin-top:8px;padding-top:8px}.saldo b{font-size:20px}.saldo small{font-size:11px}.delta{font-size:13px}
+  #bTerras{min-height:40px;font-size:14px;padding:6px 10px}
+  #pCards{display:block}.mc{height:56px;margin-top:-30px;font-size:13px}.mc:last-child{min-height:54px}
 }
 .facebig{flex:0 0 96px;width:96px;height:96px;border-radius:50%;background:#eef1f7 center/cover;border:4px solid #12306e;display:grid;place-items:center;font-size:13px;font-weight:800;color:var(--soft);text-align:center}
 .btnl{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:14px;background:var(--ink);color:#fff;font-weight:800;cursor:pointer;margin:0;box-shadow:0 3px 0 rgba(0,0,0,.2)}
@@ -272,7 +283,6 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
 .tsum b{display:block;font-size:13px;color:var(--soft);margin-bottom:6px}.tsum .arr{font:800 26px "Baloo 2";color:var(--soft)}
 .tch{display:inline-block;margin:0 4px 4px 0;padding:4px 8px;border-radius:8px;font-weight:800;font-size:13px}.tch.money{background:#d3f9d8;color:#0b7a5d}
 @media(max-width:979px){.bcol{top:env(safe-area-inset-top,0)}}
-@media (orientation:landscape) and (max-height:620px){.bcol{left:env(safe-area-inset-left,0);top:0}}
 #home,#lobby,#over{padding-top:env(safe-area-inset-top,0)}
 .toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:800;z-index:40;max-width:92vw;text-align:center}
 .conn{font-size:13px;font-weight:800;text-align:center;color:#c9d6f5;margin-top:6px}
@@ -382,13 +392,13 @@ const C=d=>({t:'card',d,n:d==='boi'?'Prefeitura':'Festa Junina',s:d==='boi'?'Pre
 const B=[
  {t:'go',n:'Partida',s:'Partida'},
  P('Pedreiras','Pedreiras',1,60),C('fj'),P('Coroatá','Coroatá',1,70),T('Imposto de renda',200),
- U('CAS Internet','CAS Internet','conta da internet da CAS Internet'),P('Chapadinha','Chapa­dinha',2,100),C('boi'),P('Santa Inês','Santa Inês',2,100),P('Pinheiro','Pinheiro',2,120),
+ U('CAS Internet','CAS Internet','conta da internet da CAS Internet'),P('Chapadinha','Chapadinha',2,100),C('boi'),P('Santa Inês','Santa Inês',2,100),P('Pinheiro','Pinheiro',2,120),
  {t:'jail',n:'Cadeia (só visitando)',s:'Cadeia'},
  P('Codó','Codó',3,140),U('Equatorial','Equatorial','conta de luz da Equatorial'),P('Bacabal','Bacabal',3,140),P('Timon','Timon',3,160),
  U('Produmar','Produmar','aluguel de máquina pesada na Produmar'),P('Caxias','Caxias',4,180),C('fj'),P('Balsas','Balsas',4,180),P('Açailândia','Açailândia',4,200),
  {t:'free',n:'Descanso nos Lençóis',s:'Descanso'},
  P('Carolina','Carolina',5,220),C('boi'),P('Tutóia','Tutóia',5,220),P('Santo Amaro do Maranhão','Santo Amaro',5,240),
- U('Rei TV','Rei TV','mensalidade da TV por assinatura da Rei TV'),P('Barreirinhas','Barreiri­nhas',6,260),P('Alcântara','Alcântara',6,260),U('CAEMA','CAEMA','conta de água da CAEMA'),P('Raposa','Raposa',6,280),
+ U('Rei TV','Rei TV','mensalidade da TV por assinatura da Rei TV'),P('Barreirinhas','Barreirinhas',6,260),P('Alcântara','Alcântara',6,260),U('CAEMA','CAEMA','conta de água da CAEMA'),P('Raposa','Raposa',6,280),
  {t:'gojail',n:'Vá para a cadeia',s:'Vá para a cadeia'},
  P('Paço do Lumiar','Paço do Lumiar',7,300),P('São José de Ribamar','Ribamar',7,300),C('fj'),P('Imperatriz','Imperatriz',7,320),
  R('Aeroporto de São Luís','Aeroporto'),C('boi'),P('São Mateus do Maranhão','São Mateus',8,350),T('IPVA',100),P('São Luís – Centro Histórico','São Luís',8,400)
@@ -776,6 +786,8 @@ function buildBoard(){
     +`<div class="mid"><div class="stripes"><i style="background:#1c3f94"></i><i style="background:#d7263d"></i><i style="background:#fff;outline:1px solid #ddd"></i><i style="background:#111"></i></div><h2>Negócios no Maranhão</h2><div class="dice3"><div class="dwrap" id="w1"><div class="cube" id="d1">${FACES}</div><i class="dsh"></i></div><div class="dwrap" id="w2"><div class="cube" id="d2">${FACES}</div><i class="dsh"></i></div></div><div class="turn" id="mTurn"></div><div class="logs" id="mLog"></div></div><div class="pawns" id="pawns"></div>`;
 }
 buildBoard();
+function fitNames(){document.querySelectorAll('.cell b').forEach(b=>{b.style.fontSize='';let fs=parseFloat(getComputedStyle(b).fontSize),k=0;while(b.scrollWidth>b.clientWidth+1&&fs>6&&k++<24){fs-=.5;b.style.fontSize=fs+'px'}})}
+setTimeout(fitNames,300);document.fonts&&document.fonts.ready.then(fitNames);
 $('board').addEventListener('click',e=>{const c=e.target.closest('.cell');if(c)openDlg(+c.dataset.i)});
 const zl=()=>{$('bZoom').textContent=$('bwrap').classList.contains('near')?'Ver tabuleiro inteiro':'Aproximar'};
 if(innerWidth<980)$('bwrap').classList.add('near');zl();
@@ -818,7 +830,7 @@ function placePawns(stepped){
       if(stepped&&stepped.has(p.id)){el.classList.remove('hop');void el.offsetWidth;el.classList.add('hop')}})}
   for(const id in pawnEls)if(!keep.has(id)){pawnEls[id].remove();delete pawnEls[id]}
 }
-new ResizeObserver(()=>{$('pawns').classList.add('still');placePawns();requestAnimationFrame(()=>$('pawns').classList.remove('still'))}).observe($('board'));
+new ResizeObserver(()=>{fitNames();$('pawns').classList.add('still');placePawns();requestAnimationFrame(()=>$('pawns').classList.remove('still'))}).observe($('board'));
 
 const HOUSE='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 11.4 5.6H9.8V11H2.2V5.6H.6z" fill="#2f9e44" stroke="#fff" stroke-width="1"/><rect x="5" y="7.4" width="2" height="3.6" fill="#1b5e2a"/></svg>';
 const HOTEL='<svg viewBox="0 0 26 12" aria-hidden="true"><path d="M1 11.5V3.5L13 .8l12 2.7v8z" fill="#d7263d" stroke="#fff" stroke-width="1"/><g fill="#fff"><rect x="4" y="5" width="2.4" height="2.4"/><rect x="9" y="5" width="2.4" height="2.4"/><rect x="14.6" y="5" width="2.4" height="2.4"/><rect x="19.6" y="5" width="2.4" height="2.4"/></g><rect x="11.4" y="8.2" width="3.2" height="3.3" fill="#7a1020"/></svg>';
