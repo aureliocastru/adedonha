@@ -427,7 +427,6 @@ body.dark .toast{background:#e8edf7;color:#0a0f1e}
 .tut .tbt{display:flex;gap:8px}.tut .tbt button{flex:1;min-height:44px}
 .tut .skip{background:transparent;color:var(--soft);box-shadow:none;min-height:36px;margin-top:4px;width:100%;font-size:14px}
 body.dark .tut{background:#182033}body.dark .tut h3{color:#cfe0ff}body.dark .tut .tdots i{background:#3a4560}
-@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -631,7 +630,7 @@ const fmt=v=>'R$ '+Number(v||0).toLocaleString('pt-BR');
 const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 const rid=()=>Math.random().toString(36).slice(2,10);
 let myId=ls.get('ad-id');if(!myId){myId=rid();ls.set('ad-id',myId)}
-let peer=null,conn=null,isHost=false,S=null,V=null,conns=new Map(),seen={},retry=0,lastState=0,reconnect=null,hostTick=0;
+let peer=null,conn=null,isHost=false,S=null,V=null,conns=new Map(),seen={},retry=0,lastState=0,lastKey='',reconnect=null,hostTick=0;
 let rollUntil=0,hold={},lastMoney=null,disp={},dlgI=-1,lastCard=null,lastDice=null,wake=null,lastFx=null,lastTurn=null,buyShown='';
 
 const groupOf=g=>B.map((c,i)=>c.g===g?i:-1).filter(i=>i>=0);
@@ -944,7 +943,7 @@ function startClient(code,name){
     const c=peer.connect(PREFIX+code,{reliable:true});conn=c;lastState=Date.now();let opened=false;
     const to=setTimeout(()=>{if(!opened&&c===conn){try{c.close()}catch(e){}$('lConn').textContent='Demorando… tentando de novo';connect()}},12000);
     c.on('open',()=>{opened=true;clearTimeout(to);if(c!==conn)return;$('lConn').textContent='';$('gConn').textContent='';c.send({t:'join',id:myId,name,face:myFace,vpid:peer.id,mic:!!micStream})});
-    c.on('data',m=>{if(c!==conn)return;if(m&&m.t==='state'){lastState=Date.now();S=m.s;render(S)}if(m&&m.t==='faces'&&m.f){for(const k in m.f)if(okFace(m.f[k]))faces[k]=m.f[k];if(V)render(V)}});
+    c.on('data',m=>{if(c!==conn)return;if(m&&m.t==='state'){lastState=Date.now();S=m.s;const k=JSON.stringify({...m.s,now:0});if(k===lastKey)return;lastKey=k;render(S)}if(m&&m.t==='faces'&&m.f){for(const k in m.f)if(okFace(m.f[k]))faces[k]=m.f[k];if(V)render(V)}});
     c.on('close',()=>{clearTimeout(to);if(c===conn&&opened){toast('Conexão caiu, voltando…');setTimeout(()=>{if(c===conn)connect()},1500)}});
   };
   reconnect=()=>{const old=conn;conn=null;try{old&&old.close()}catch(e){}if(peer.disconnected)try{peer.reconnect()}catch(e){}connect()};
@@ -1092,7 +1091,7 @@ const HOTEL='<svg viewBox="0 0 26 12" aria-hidden="true"><path d="M1 11.5V3.5L13
 const lastH={};
 function drawBoard(s){
   B.forEach((c,i)=>{const el=$('c'+i);const o=s.owner[i];const op=o&&s.players.find(p=>p.id===o);
-    el.classList.toggle('own',!!op);if(op){el.style.setProperty('--own',op.color);const ob=$('o'+i),f=faces[op.id];ob.classList.toggle('fob',!!f);ob.style.backgroundImage=f?`url('${f}')`:'';ob.textContent=f?'':op.name.trim().charAt(0).toUpperCase();el.setAttribute('aria-label',c.n+' — de '+op.name)}else if(c.price)el.setAttribute('aria-label',c.n);
+    el.classList.toggle('own',!!op);if(op){el.style.setProperty('--own',op.color);const ob=$('o'+i),f=faces[op.id],ok=op.id+':'+(f?f.length+f.slice(-12):op.name);if(ob.dataset.k!==ok){ob.dataset.k=ok;ob.classList.toggle('fob',!!f);ob.style.backgroundImage=f?`url('${f}')`:'';ob.textContent=f?'':op.name.trim().charAt(0).toUpperCase();el.setAttribute('aria-label',c.n+' — de '+op.name)}}else if(c.price)el.setAttribute('aria-label',c.n);
     el.classList.toggle('mort',!!s.mort[i]);
     if(c.t==='p'){const h=s.houses[i]||0;const was=lastH[i];
       if(was!==h){$('h'+i).innerHTML=h===5?HOTEL:HOUSE.repeat(h);for(let k=1;k<=5;k++)el.classList.toggle('h'+k,h===k);
