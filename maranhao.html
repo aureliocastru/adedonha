@@ -252,6 +252,11 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
   .saldo b{font-size:24px}#bTerras{min-height:46px}
   #pCards{display:block}
 }
+.facebig{flex:0 0 96px;width:96px;height:96px;border-radius:50%;background:#eef1f7 center/cover;border:4px solid #12306e;display:grid;place-items:center;font-size:13px;font-weight:800;color:var(--soft);text-align:center}
+.btnl{display:flex;align-items:center;justify-content:center;min-height:46px;border-radius:14px;background:var(--ink);color:#fff;font-weight:800;cursor:pointer;margin:0;box-shadow:0 3px 0 rgba(0,0,0,.2)}
+.btnl.sec{background:#fff;color:var(--ink);border:2px solid var(--ink);box-shadow:none}
+.dot.f{width:24px;height:24px;background-size:cover!important;background-position:center!important;border:2px solid var(--pc);box-shadow:0 0 0 1px #fff}
+.cell .ob.fob{background-size:cover!important;background-position:center!important;width:clamp(16px,4.4cqw,30px);height:clamp(16px,4.4cqw,30px)}
 .toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:800;z-index:40;max-width:92vw;text-align:center}
 .conn{font-size:13px;font-weight:800;text-align:center;color:#c9d6f5;margin-top:6px}
 .rank .pl .m{font-size:22px}
@@ -269,6 +274,10 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
     <p style="margin:6px 0 0;opacity:.85">Compre cidades, cobre aluguel e não vá à falência</p>
   </div>
   <div class="card"><label for="nome">Seu nome</label><input type="text" id="nome" maxlength="14" autocomplete="off" placeholder="Como te chamam?"></div>
+  <div class="card"><label>Sua foto do rosto (vira o seu peão)</label>
+    <div class="row" style="align-items:center"><div class="facebig" id="facePrev">sem foto</div>
+    <div style="display:grid;gap:8px;flex:2 1 170px"><label class="btnl" for="fCam">Tirar foto do rosto</label><input type="file" id="fCam" accept="image/*" capture="user" class="hide"><label class="btnl sec" for="fGal">Escolher da galeria</label><input type="file" id="fGal" accept="image/*" class="hide"><button class="sec sm hide" id="fDel">Remover a foto</button></div></div>
+    <p class="muted" style="margin:8px 0 0">A foto fica só no seu celular e vai direto para os celulares da partida.</p></div>
   <div class="card">
     <h3 style="font-size:22px;margin-bottom:8px">Entrar numa partida</h3>
     <label for="codigo">Código da sala</label>
@@ -280,6 +289,9 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
     <button id="bCriar" class="red" style="width:100%">Criar partida nova</button>
     <button id="bVoltar" class="sec hide" style="width:100%;margin-top:10px"></button>
   </div>
+  <div class="card"><h3 style="font-size:22px;margin-bottom:6px">Jogar contra a máquina</h3><p class="muted" style="margin:0 0 10px">Para testar sozinho: a máquina joga, compra e constrói.</p>
+    <label for="nBots">Quantas máquinas</label><select id="nBots"><option value="1">1 máquina</option><option value="2" selected>2 máquinas</option><option value="3">3 máquinas</option></select>
+    <button id="bSolo" class="gold" style="width:100%;margin-top:10px">Jogar contra a máquina</button></div>
   <div class="card"><h3 style="font-size:20px;margin-bottom:6px">Como joga</h3>
   <p class="muted" style="margin:0">Cada um começa com R$ 1.500 de mentira. Na sua vez, jogue os dados e ande. Caiu numa cidade sem dono, pode comprar. Caiu na de outro, paga aluguel. Com todas as cidades de uma cor, construa casas e hotel para o aluguel subir. Passou pela Partida, ganha R$ 200. Quem fica sem dinheiro vai à falência; ganha o último que sobrar.</p></div>
 </section>
@@ -424,6 +436,23 @@ function fatal(t){$('mTxt').textContent=t;$('ovMsg').classList.remove('hide')}
 async function keepAwake(){try{if('wakeLock' in navigator&&document.visibilityState==='visible')wake=await navigator.wakeLock.request('screen')}catch(e){}}
 document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){keepAwake();if(peer&&peer.disconnected&&!peer.destroyed)try{peer.reconnect()}catch(e){}}});
 
+// ---------- foto do rosto ----------
+let myFace=ls.get('mi-face')||'';const faces={};
+const okFace=f=>typeof f==='string'&&f.length<40000&&/^data:image\/jpeg;base64,[A-Za-z0-9+/=]+$/.test(f);
+if(!okFace(myFace))myFace='';
+function showFacePrev(){$('facePrev').style.backgroundImage=myFace?`url('${myFace}')`:'';$('facePrev').textContent=myFace?'':'sem foto';$('fDel').classList.toggle('hide',!myFace)}
+async function loadFace(file){
+  if(!file)return;const url=URL.createObjectURL(file);const img=new Image();
+  try{await new Promise((ok,no)=>{img.onload=ok;img.onerror=no;img.src=url})}catch(e){toast('Não consegui abrir essa foto');return}
+  const sz=Math.min(img.naturalWidth,img.naturalHeight);const cv=document.createElement('canvas');cv.width=cv.height=120;
+  cv.getContext('2d').drawImage(img,(img.naturalWidth-sz)/2,(img.naturalHeight-sz)*.3,sz,sz,0,0,120,120);URL.revokeObjectURL(url);
+  myFace=cv.toDataURL('image/jpeg',.72);ls.set('mi-face',myFace);showFacePrev();toast('Foto pronta!');
+}
+$('fCam').onchange=e=>{loadFace(e.target.files[0]);e.target.value=''};$('fGal').onchange=e=>{loadFace(e.target.files[0]);e.target.value=''};
+$('fDel').onclick=()=>{myFace='';ls.set('mi-face','');showFacePrev()};showFacePrev();
+function dotHTML(p){const f=faces[p.id];return f?`<span class="dot f" style="--pc:${p.color};background-image:url('${f}')"></span>`:`<span class="dot" style="background:${p.color}"></span>`}
+function sendFaces(){const msg={t:'faces',f:faces};for(const c of conns.values())if(c.open)try{c.send(msg)}catch(e){}}
+
 // ---------- início ----------
 $('nome').value=ls.get('ad-nome')||'';
 const qs=new URLSearchParams(location.search).get('sala');if(qs)$('codigo').value=qs.toUpperCase();
@@ -433,14 +462,15 @@ function getName(){const n=$('nome').value.trim().slice(0,14);if(!n){toast('Escr
 $('bCriar').onclick=()=>{const n=getName();if(!n)return;const code=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.floor(Math.random()*24)]).join('');
   startHost({code,phase:'lobby',host:myId,players:[{id:myId,name:n,color:COLORS[0],on:true}],owner:{},houses:{},mort:{},log:[],turn:0,dice:[1,1],rolled:false,doubles:0,pending:null,offer:null,card:null,decks:{boi:[],fj:[]}})};
 $('bVoltar').onclick=()=>{const n=getName();if(!n)return;const st=saved.S;st.players.forEach(p=>{if(p.id===myId)p.name=n;p.on=p.id===myId});startHost(st)};
+$('bSolo').onclick=()=>{const n=getName();if(!n)return;startSolo(n,+$('nBots').value||2)};
 $('bEntrar').onclick=()=>{const n=getName();if(!n)return;const c=$('codigo').value.trim().toUpperCase();if(c.length!==4){toast('O código tem 4 letras');return}startClient(c,n)};
 $('codigo').addEventListener('keydown',e=>{if(e.key==='Enter')$('bEntrar').click()});
 
 // ---------- banco (anfitrião) ----------
 function startHost(st){
-  isHost=true;S=st;keepAwake();
+  isHost=true;S=st;keepAwake();if(myFace)faces[myId]=myFace;
   if(!hostTick){hostTick=setInterval(()=>{if(!S)return;
-    let ch=false;for(const p of S.players)if(p.id!==S.host&&p.on&&Date.now()-(seen[p.id]||0)>15000){p.on=false;ch=true;const c=conns.get(p.id);conns.delete(p.id);try{c&&c.close()}catch(e){}}
+    let ch=false;for(const p of S.players)if(p.id!==S.host&&!p.bot&&p.on&&Date.now()-(seen[p.id]||0)>15000){p.on=false;ch=true;const c=conns.get(p.id);conns.delete(p.id);try{c&&c.close()}catch(e){}}
     if(ch){broadcast();return}
     const msg={t:'state',s:pub()};for(const c of conns.values())if(c.open)try{c.send(msg)}catch(e){}},3000)}
   $('lConn').textContent='Abrindo a sala…';render(pub());
@@ -458,7 +488,7 @@ function startHost(st){
   });
 }
 function pub(){return{...S,now:Date.now()}}
-function broadcast(){const p=pub();const msg={t:'state',s:p};for(const c of conns.values())if(c.open)try{c.send(msg)}catch(e){}ls.set('mi-host',{at:Date.now(),S});render(p)}
+function broadcast(){const p=pub();const msg={t:'state',s:p};for(const c of conns.values())if(c.open)try{c.send(msg)}catch(e){}if(!S.solo)ls.set('mi-host',{at:Date.now(),S});render(p)}
 const pl=id=>S.players.find(p=>p.id===id);
 const cur=()=>S.players[S.turn];
 function log(t){S.log.push(t);if(S.log.length>40)S.log.shift()}
@@ -468,9 +498,10 @@ function hostHandle(m,pid){
   let p=pl(pid);
   if(m.t==='join'){
     const name=String(m.name||'Alguém').slice(0,14);
+    if(okFace(m.face))faces[pid]=m.face;
     if(p){p.name=name;p.on=true}
     else if(S.phase==='lobby'&&S.players.length<6){const used=S.players.map(q=>q.color);S.players.push({id:pid,name,color:COLORS.find(c=>!used.includes(c)),on:true})}
-    broadcast();return;
+    broadcast();sendFaces();return;
   }
   if(!p)return;
   const g=S.phase==='game';
@@ -519,9 +550,25 @@ function hostHandle(m,pid){
   if(m.t==='start'&&S.phase==='lobby'&&S.players.length>=2)startGame();
   else if(m.t==='skip'&&g){log('O banco pulou a vez de '+cur().name);nextTurn();done()}
   else if(m.t==='endgame'&&g)finish();
-  else if(m.t==='new'&&S.phase==='over'){S.phase='lobby';S.log=[];broadcast()}
+  else if(m.t==='new'&&S.phase==='over'){if(S.solo)startGame();else{S.phase='lobby';S.log=[];broadcast()}}
 }
 function done(){checkWin();broadcast()}
+function startSolo(n,k){
+  const names=['Robô Zé','Dona Máquina','Tio Chip'];isHost=true;keepAwake();if(myFace)faces[myId]=myFace;
+  S={code:'TESTE',solo:true,phase:'lobby',host:myId,players:[{id:myId,name:n,color:COLORS[0],on:true}].concat(names.slice(0,k).map((b,j)=>({id:'bot'+(j+1),name:b,color:COLORS[j+1],on:true,bot:true}))),owner:{},houses:{},mort:{},log:[],turn:0,dice:[1,1],rolled:false,doubles:0,pending:null,offer:null,card:null,decks:{boi:[],fj:[]}};
+  botLoop();startGame();
+}
+let botBusy=0,botOfferAt=0,botOn=false;
+function botLoop(){if(botOn)return;botOn=true;setInterval(()=>{if(!isHost||!S||S.phase!=='game')return;const now=Date.now();
+  const o=S.offer;if(o){const cp=pl(o.by===o.seller?o.buyer:o.seller);if(cp&&cp.bot){if(!botOfferAt)botOfferAt=now+1800;else if(now>=botOfferAt){botOfferAt=0;const c=B[o.i];
+    const ok=cp.id===o.seller?o.price>=Math.round(c.price*1.5):(o.price<=Math.round(c.price*1.15)&&cp.money-o.price>=200);hostHandle({t:ok?'accept':'decline'},cp.id);if(!ok)toast(cp.name+' recusou a proposta')}}}
+  const p=cur();if(!p||!p.bot||p.out||now<botBusy)return;
+  if(p.jail&&!S.rolled){if(p.jailCards){botBusy=now+1000;return hostHandle({t:'usecard'},p.id)}if(p.money>350){botBusy=now+1000;return hostHandle({t:'payjail'},p.id)}}
+  if(S.pending&&S.pending.k==='buy'){const c=B[S.pending.i];botBusy=now+1300;return hostHandle({t:p.money-c.price>=150?'buy':'nobuy'},p.id)}
+  if(!S.rolled){const before=p.pos;hostHandle({t:'roll'},p.id);const steps=(p.pos-before+40)%40;botBusy=now+2400+Math.min(steps,12)*260+(S.card&&Date.now()-S.card.at<1500?4800:0)+1600;return}
+  for(let g=1;g<=8;g++){if(!ownsGroup(S,p.id,g))continue;const gi=groupOf(g);if(gi.some(j=>S.mort[j]))continue;const min=Math.min(...gi.map(j=>S.houses[j]||0));if(min>=5)continue;
+    const i=gi.find(j=>(S.houses[j]||0)===min);if(p.money-hcost(i)>=300){botBusy=now+1000;return hostHandle({t:'build',i},p.id)}}
+  botBusy=now+1000;hostHandle({t:'end'},p.id)},400)}
 function startGame(){
   S.players.forEach(p=>{p.money=1500;p.pos=0;p.jail=0;p.jailCards=0;p.out=false});
   S.owner={};S.houses={};S.mort={};S.log=[];S.turn=0;S.rolled=false;S.doubles=0;S.pending=null;S.offer=null;S.card=null;S.winner=null;
@@ -617,8 +664,8 @@ function startClient(code,name){
     if(peer.destroyed)return;
     const c=peer.connect(PREFIX+code,{reliable:true});conn=c;lastState=Date.now();let opened=false;
     const to=setTimeout(()=>{if(!opened&&c===conn){try{c.close()}catch(e){}$('lConn').textContent='Demorando… tentando de novo';connect()}},12000);
-    c.on('open',()=>{opened=true;clearTimeout(to);if(c!==conn)return;$('lConn').textContent='';$('gConn').textContent='';c.send({t:'join',id:myId,name})});
-    c.on('data',m=>{if(c!==conn)return;if(m&&m.t==='state'){lastState=Date.now();S=m.s;render(S)}});
+    c.on('open',()=>{opened=true;clearTimeout(to);if(c!==conn)return;$('lConn').textContent='';$('gConn').textContent='';c.send({t:'join',id:myId,name,face:myFace})});
+    c.on('data',m=>{if(c!==conn)return;if(m&&m.t==='state'){lastState=Date.now();S=m.s;render(S)}if(m&&m.t==='faces'&&m.f){for(const k in m.f)if(okFace(m.f[k]))faces[k]=m.f[k];if(V)render(V)}});
     c.on('close',()=>{clearTimeout(to);if(c===conn&&opened){toast('Conexão caiu, voltando…');setTimeout(()=>{if(c===conn)connect()},1500)}});
   };
   reconnect=()=>{const old=conn;conn=null;try{old&&old.close()}catch(e){}if(peer.disconnected)try{peer.reconnect()}catch(e){}connect()};
@@ -675,15 +722,17 @@ function focusCell(i,smooth,force){const w=$('bwrap');if(!w.classList.contains('
   const c=$('c'+i),cr=c.getBoundingClientRect(),wr=w.getBoundingClientRect();
   w.scrollTo({left:w.scrollLeft+cr.left-wr.left+cr.width/2-w.clientWidth/2,top:w.scrollTop+cr.top-wr.top+cr.height/2-w.clientHeight/2,behavior:smooth?'smooth':'auto'})}
 const pawnSVG=c=>`<svg viewBox="0 0 30 40" aria-hidden="true"><ellipse cx="15" cy="37.5" rx="10" ry="2.5" fill="rgba(0,0,0,.35)"/><path d="M15 2.5a6.2 6.2 0 0 1 3.8 11.1c2.9 1.3 4.4 3.8 4.4 6.4h-3.3l2.6 12.6q.5 2.4-2.2 2.4h-10.6q-2.7 0-2.2-2.4l2.6-12.6h-3.3c0-2.6 1.5-5.1 4.4-6.4a6.2 6.2 0 0 1 3.8-11.1z" fill="${c}" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><ellipse cx="12.8" cy="7.2" rx="1.8" ry="2.4" fill="rgba(255,255,255,.55)"/></svg>`;
+const faceSVG=(c,f,id)=>`<svg viewBox="0 0 30 44" aria-hidden="true"><defs><clipPath id="fc${id}"><circle cx="15" cy="11.5" r="9.7"/></clipPath></defs><ellipse cx="15" cy="41.6" rx="10" ry="2.4" fill="rgba(0,0,0,.35)"/><path d="M9.5 21h11l3.4 15q.6 3-2.4 3H8.5q-3 0-2.4-3z" fill="${c}" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><circle cx="15" cy="11.5" r="11" fill="${c}" stroke="#fff" stroke-width="2"/><image href="${f}" x="5.3" y="1.8" width="19.4" height="19.4" clip-path="url(#fc${id})" preserveAspectRatio="xMidYMid slice"/></svg>`;
 const pawnEls={};
 function placePawns(stepped){
   if(!V||V.phase!=='game')return;const ct=V.players[V.turn];const by={};
   for(const p of V.players){if(p.out)continue;const d=disp[p.id]??p.pos;(by[d]=by[d]||[]).push(p)}
   const keep=new Set();
   for(const d in by){const c=$('c'+d),cw=c.offsetWidth,ch=c.offsetHeight,pw=Math.max(14,Math.min(44,Math.min(cw,ch)*.46)),n=by[d].length;
-    by[d].forEach((p,k)=>{keep.add(p.id);let el=pawnEls[p.id];if(!el){el=document.createElement('div');el.className='pawn';el.innerHTML=pawnSVG(p.color);$('pawns').appendChild(el);pawnEls[p.id]=el}
-      const walk=Date.now()>=rollUntil&&(disp[p.id]??p.pos)!==(hold[p.id]??p.pos),w=walk?pw*1.75:pw;
-      const x=c.offsetLeft+cw/2-w/2+(walk?0:(k-(n-1)/2)*pw*.62),y=c.offsetTop+ch*.94-w*4/3;
+    by[d].forEach((p,k)=>{keep.add(p.id);let el=pawnEls[p.id];if(!el){el=document.createElement('div');el.className='pawn';$('pawns').appendChild(el);pawnEls[p.id]=el}
+      const fk=faces[p.id]?faces[p.id].length+':'+faces[p.id].slice(-12):'';if(el.dataset.fk!==fk){el.dataset.fk=fk;el.innerHTML=fk?faceSVG(p.color,faces[p.id],String(p.id).replace(/[^a-z0-9]/gi,'')):pawnSVG(p.color)}
+      const walk=Date.now()>=rollUntil&&(disp[p.id]??p.pos)!==(hold[p.id]??p.pos),fz=faces[p.id]?1.12:1,w=(walk?pw*1.75:pw)*fz,ar=faces[p.id]?44/30:4/3;
+      const x=c.offsetLeft+cw/2-w/2+(walk?0:(k-(n-1)/2)*pw*.62),y=c.offsetTop+ch*.94-w*ar;
       el.classList.toggle('walk',walk);el.style.setProperty('--pw',w+'px');el.style.transform=`translate(${x}px,${y}px)`;el.style.zIndex=Math.round(y)+(walk?100000:0);el.classList.toggle('now',!!ct&&ct.id===p.id);
       if(stepped&&stepped.has(p.id)){el.classList.remove('hop');void el.offsetWidth;el.classList.add('hop')}})}
   for(const id in pawnEls)if(!keep.has(id)){pawnEls[id].remove();delete pawnEls[id]}
@@ -695,7 +744,7 @@ const HOTEL='<svg viewBox="0 0 26 12" aria-hidden="true"><path d="M1 11.5V3.5L13
 const lastH={};
 function drawBoard(s){
   B.forEach((c,i)=>{const el=$('c'+i);const o=s.owner[i];const op=o&&s.players.find(p=>p.id===o);
-    el.classList.toggle('own',!!op);if(op){el.style.setProperty('--own',op.color);$('o'+i).textContent=op.name.trim().charAt(0).toUpperCase();el.setAttribute('aria-label',c.n+' — de '+op.name)}else if(c.price)el.setAttribute('aria-label',c.n);
+    el.classList.toggle('own',!!op);if(op){el.style.setProperty('--own',op.color);const ob=$('o'+i),f=faces[op.id];ob.classList.toggle('fob',!!f);ob.style.backgroundImage=f?`url('${f}')`:'';ob.textContent=f?'':op.name.trim().charAt(0).toUpperCase();el.setAttribute('aria-label',c.n+' — de '+op.name)}else if(c.price)el.setAttribute('aria-label',c.n);
     el.classList.toggle('mort',!!s.mort[i]);
     if(c.t==='p'){const h=s.houses[i]||0;const was=lastH[i];
       if(was!==h){$('h'+i).innerHTML=h===5?HOTEL:HOUSE.repeat(h);for(let k=1;k<=5;k++)el.classList.toggle('h'+k,h===k);
@@ -715,7 +764,7 @@ function render(s){try{render0(s)}catch(e){console.error(e)}}
 function render0(s){
   V=s;
   if(s.phase==='lobby'){show('lobby');$('lCode').textContent=s.code;$('lLink').textContent=location.origin+location.pathname+'?sala='+s.code;
-    $('lPlayers').innerHTML=s.players.map(p=>`<span class="chip${p.on?'':' off'}" style="${p.on?'':'opacity:.5'}"><span class="dot" style="background:${p.color}"></span>${esc(p.name)}${p.id===myId?' (você)':''}${p.id===s.host?' · banco':''}</span>`).join('');
+    $('lPlayers').innerHTML=s.players.map(p=>`<span class="chip${p.on?'':' off'}" style="${p.on?'':'opacity:.5'}">${dotHTML(p)}${esc(p.name)}${p.id===myId?' (você)':''}${p.id===s.host?' · banco':''}</span>`).join('');
     $('lHost').classList.toggle('hide',!isHost);$('lWait').classList.toggle('hide',isHost);
     $('bStart').disabled=s.players.length<2;$('lNeed').textContent=s.players.length<2?'Precisa de pelo menos 2 jogadores. Mande o link para a família.':s.players.length+' jogadores prontos.';
   }
@@ -760,7 +809,7 @@ function renderPanel(s){
   $('pExtra').innerHTML=me?`${me.jailCards?'Habeas corpus: '+me.jailCards+'<br>':''}Patrimônio ${fmt(worth(s,me))}`:'';
   const props=B.map((c,i)=>i).filter(i=>s.owner[i]===myId);
   $('pProps').innerHTML=props.length?props.map(i=>{const c=B[i];const h=s.houses[i]||0;return `<button class="prop${s.mort[i]?' mort':''}" data-i="${i}"><i style="background:${c.g?G[c.g].c:'#12306e'}"></i>${esc(c.s)}${h?' · '+(h===5?'hotel':h+(h>1?' casas':' casa')):''}</button>`}).join(''):'<span class="muted">Nenhuma cidade ainda.</span>';
-  $('pList').innerHTML=s.players.map((p,k)=>`<div class="pl${p.out?' out':''}${k===s.turn?' cur':''}"><span class="dot" style="background:${p.color}"></span><span class="n">${esc(p.name)}${p.id===myId?' (você)':''}</span><span class="m">${p.out?(p.left?'saiu':'faliu'):fmt(p.money)}</span><span class="w">${p.out?'':esc(B[p.pos].n)+(p.jail?' · preso':'')+' · '+B.filter((c,i)=>s.owner[i]===p.id).length+' propriedades'}${p.on?'':' · offline'}</span></div>`).join('');
+  $('pList').innerHTML=s.players.map((p,k)=>`<div class="pl${p.out?' out':''}${k===s.turn?' cur':''}">${dotHTML(p)}<span class="n">${esc(p.name)}${p.id===myId?' (você)':''}</span><span class="m">${p.out?(p.left?'saiu':'faliu'):fmt(p.money)}</span><span class="w">${p.out?'':esc(B[p.pos].n)+(p.jail?' · preso':'')+' · '+B.filter((c,i)=>s.owner[i]===p.id).length+' propriedades'}${p.on?'':' · offline'}</span></div>`).join('');
   $('tHost').classList.toggle('hide',!isHost||tTab!=='jog');
 }
 $('pAct').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.dataset.a==='deed'){buyShown='';buyDlg(V);return}send({t:b.dataset.a})});
@@ -814,7 +863,7 @@ function renderTerras(s,force){
     if(!playing)h+='<div class="empty">Só quem está jogando pode comprar de outros.</div>';
     else if(!others.length)h+='<div class="empty">Não há outros jogadores.</div>';
     else for(const p of others){const theirs=B.map((c,i)=>i).filter(i=>s.owner[i]===p.id);
-      h+=`<div class="grp" style="--gc:${p.color}"><div class="gh"><span class="dot" style="background:${p.color}"></span><span>${esc(p.name)}</span><small>${fmt(p.money)} · ${theirs.length} terras</small></div>`;
+      h+=`<div class="grp" style="--gc:${p.color}"><div class="gh">${dotHTML(p)}<span>${esc(p.name)}</span><small>${fmt(p.money)} · ${theirs.length} terras</small></div>`;
       if(!theirs.length)h+='<div class="terra" style="--gc:#ccc"><span class="why">Ainda não tem terras.</span></div>';
       for(const i of theirs){const c=B[i];const hasH=c.t==='p'&&groupOf(c.g).some(j=>s.houses[j]>0);const col=c.g?G[c.g].c:'#12306e';
         const mineInGroup=c.g?groupOf(c.g).filter(j=>s.owner[j]===myId).length:0;
@@ -822,9 +871,10 @@ function renderTerras(s,force){
           ${hasH?'<div class="why">Tem casas na cor: não pode ser vendida agora.</div>':s.offer?'':`<details id="dc${i}"><summary>Fazer proposta de compra</summary><div class="offerf"><label for="pc${i}" style="margin:0">Oferecer quanto</label><input type="number" id="pc${i}" inputmode="numeric" min="1" value="${c.price}"><button data-t="offerbuy" data-i="${i}" ${''}>Enviar proposta a ${esc(p.name)}</button></div></details>`}<div class="btns"><button class="sec" data-t="deed" data-i="${i}">Ver escritura</button></div></div>`}
       h+='</div>'}
   }
-  if(tTab==='jog'){h+='<div class="grp" style="--gc:#12306e"><div class="gh"><span>Jogadores</span></div>'+s.players.map((p,k)=>`<div class="pl${p.out?' out':''}${k===s.turn?' cur':''}" style="padding:10px 14px"><span class="dot" style="background:${p.color}"></span><span class="n">${esc(p.name)}${p.id===myId?' (você)':''}</span><span class="m">${p.out?(p.left?'saiu':'faliu'):fmt(p.money)}</span><span class="w">${p.out?'':esc(B[p.pos].n)+(p.jail?' · preso':'')+' · '+B.filter((c,i)=>s.owner[i]===p.id).length+' terras · patrimônio '+fmt(worth(s,p))}${p.on?'':' · offline'}</span></div>`).join('')+'</div>';
+  if(tTab==='jog'){h+='<div class="grp" style="--gc:#12306e"><div class="gh"><span>Jogadores</span></div>'+s.players.map((p,k)=>`<div class="pl${p.out?' out':''}${k===s.turn?' cur':''}" style="padding:10px 14px">${dotHTML(p)}<span class="n">${esc(p.name)}${p.id===myId?' (você)':''}</span><span class="m">${p.out?(p.left?'saiu':'faliu'):fmt(p.money)}</span><span class="w">${p.out?'':esc(B[p.pos].n)+(p.jail?' · preso':'')+' · '+B.filter((c,i)=>s.owner[i]===p.id).length+' terras · patrimônio '+fmt(worth(s,p))}${p.on?'':' · offline'}</span></div>`).join('')+'</div>';
     if(me&&!isHost&&!me.out)h+='<button class="red" id="bSair" data-t="sair" style="width:100%;margin-top:6px">Sair da partida</button><p class="muted" style="margin:6px 0 0;text-align:center">Quem sai deixa o jogo: as terras voltam para o banco.</p>';
-    if(isHost)h+='<p class="muted" style="margin:6px 0 0;text-align:center">Você é o banco: para terminar, use “Encerrar partida”.</p>'}
+    if(isHost&&s.solo)h+='<button class="red" data-t="solosair" style="width:100%;margin-top:6px">Sair do jogo contra a máquina</button>';
+    else if(isHost)h+='<p class="muted" style="margin:6px 0 0;text-align:center">Você é o banco: para terminar, use “Encerrar partida”.</p>'}
   box.innerHTML=h;
   for(const id in keep){const x=document.getElementById(id);if(x&&box.contains(x))x.value=keep[id]}
   open.forEach(id=>{const d=document.getElementById(id);if(d)d.open=true});
@@ -832,6 +882,7 @@ function renderTerras(s,force){
 }
 $('tBd').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;const t=b.dataset.t,i=+b.dataset.i;
   if(t==='deed'){openDlg(i);return}
+  if(t==='solosair'){location.href=location.pathname;return}
   if(t==='sair'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Toque de novo para sair';setTimeout(()=>{delete b.dataset.sure;b.textContent='Sair da partida'},3500);return}
     send({t:'leave'});setTimeout(()=>{try{peer.destroy()}catch(e){}location.href=location.pathname},700);return}
   if(t==='offer'){const price=Math.floor(+$('pr'+i).value);if(!(price>0))return toast('Digite um valor');send({t:'offer',i,price,to:$('to'+i).value});toast('Proposta enviada');return}
@@ -976,7 +1027,7 @@ function renderOver(s){
   show('over');closeDlg();
   const r=s.players.slice().sort((a,b)=>(a.out-b.out)||(worth(s,b)-worth(s,a)));const w=s.players.find(p=>p.id===s.winner);
   $('oTitle').textContent=w?w.name+' venceu!':'Fim de jogo';
-  $('oRank').innerHTML=r.map((p,k)=>`<div class="pl${p.out?' out':''}"><span class="dot" style="background:${p.color}"></span><span class="n">${k+1}º ${esc(p.name)}</span><span class="m">${p.out?(p.left?'saiu':'faliu'):fmt(worth(s,p))}</span><span class="w">${p.out?'':'Dinheiro '+fmt(p.money)+' · '+B.filter((c,i)=>s.owner[i]===p.id).length+' propriedades'}</span></div>`).join('');
+  $('oRank').innerHTML=r.map((p,k)=>`<div class="pl${p.out?' out':''}">${dotHTML(p)}<span class="n">${k+1}º ${esc(p.name)}</span><span class="m">${p.out?(p.left?'saiu':'faliu'):fmt(worth(s,p))}</span><span class="w">${p.out?'':'Dinheiro '+fmt(p.money)+' · '+B.filter((c,i)=>s.owner[i]===p.id).length+' propriedades'}</span></div>`).join('');
   $('oHost').classList.toggle('hide',!isHost);
 }
 }
