@@ -2,8 +2,15 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#12306e">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Negócios MA">
+<link rel="manifest" href="maranhao.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" href="icone-192.png">
 <title>Negócios no Maranhão</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
@@ -264,6 +271,9 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
 .tsum{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;background:#f3f5fa;border-radius:14px;padding:12px}
 .tsum b{display:block;font-size:13px;color:var(--soft);margin-bottom:6px}.tsum .arr{font:800 26px "Baloo 2";color:var(--soft)}
 .tch{display:inline-block;margin:0 4px 4px 0;padding:4px 8px;border-radius:8px;font-weight:800;font-size:13px}.tch.money{background:#d3f9d8;color:#0b7a5d}
+@media(max-width:979px){.bcol{top:env(safe-area-inset-top,0)}}
+@media (orientation:landscape) and (max-height:620px){.bcol{left:env(safe-area-inset-left,0);top:0}}
+#home,#lobby,#over{padding-top:env(safe-area-inset-top,0)}
 .toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:800;z-index:40;max-width:92vw;text-align:center}
 .conn{font-size:13px;font-weight:800;text-align:center;color:#c9d6f5;margin-top:6px}
 .rank .pl .m{font-size:22px}
@@ -347,6 +357,12 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
   <div class="tbd" id="tBd"></div>
   <div class="tbd hide" id="tHost"><div class="card"><h3>Banco</h3><div class="act"><button class="sec sm" id="bSkip">Pular a vez de quem está offline</button><button class="sec sm" id="bEnd">Encerrar partida (ganha o mais rico)</button></div></div></div>
 </div>
+<div class="ov hide" id="ovHelp"><div class="dlg"><div class="hd"><h3>Jogar sem a barra do navegador</h3></div><div class="bd">
+  <p style="margin:0;font-weight:700">No iPhone e no iPad, o Safari não deixa o site esconder a barra de endereço. O jeito é instalar o jogo na tela de início, uma vez só:</p>
+  <ol style="margin:0;padding-left:20px;line-height:1.6;font-weight:700"><li>Toque em <b>Compartilhar</b> (o quadrado com a setinha para cima) na barra do Safari.</li><li>Escolha <b>Adicionar à Tela de Início</b>.</li><li>Toque em <b>Adicionar</b>.</li></ol>
+  <p style="margin:0">Depois abra o jogo pelo ícone <b>Negócios MA</b> na tela de início: ele abre <b>sem barra</b>, ocupando a tela toda.</p>
+  <p class="muted" style="margin:0">No ícone novo, coloque a foto do rosto de novo e entre com o código da sala (ele não vê o que ficou guardado no Safari).</p>
+  <button class="sec" id="helpClose">Entendi</button></div></div></div>
 <div class="ov hide" id="ovBuy"><div class="dlg"><div class="bd" id="buyBd"></div></div></div>
 <div class="ov hide" id="ovFx" style="background:rgba(10,18,40,.55)"><div class="fxbox"><div class="fxhd" id="fxHd"></div><div id="fxBd"></div><p class="muted" style="margin:10px 0 0;text-align:center">toque para fechar</p></div></div>
 <div class="diceov hide" id="diceov"><div class="die" id="b1">1</div><div class="die" id="b2">1</div></div>
@@ -764,16 +780,22 @@ $('board').addEventListener('click',e=>{const c=e.target.closest('.cell');if(c)o
 const zl=()=>{$('bZoom').textContent=$('bwrap').classList.contains('near')?'Ver tabuleiro inteiro':'Aproximar'};
 if(innerWidth<980)$('bwrap').classList.add('near');zl();
 $('bZoom').onclick=()=>{$('bwrap').classList.toggle('near');zl();requestAnimationFrame(()=>{placePawns();const ct=V&&V.players[V.turn];if(ct)focusCell(disp[ct.id]??ct.pos,false,true)})};
+const standalone=!!(navigator.standalone||matchMedia('(display-mode: fullscreen),(display-mode: standalone)').matches);
+function openHelp(){$('ovHelp').classList.remove('hide')}
 async function setFull(on){
   const d=document,el=d.documentElement;
+  if(on&&!(d.fullscreenEnabled||d.webkitFullscreenEnabled)){openHelp();return}
   try{if(on&&!d.fullscreenElement&&!d.webkitFullscreenElement)await(el.requestFullscreen?el.requestFullscreen({navigationUI:'hide'}):el.webkitRequestFullscreen&&el.webkitRequestFullscreen());
       if(!on&&(d.fullscreenElement||d.webkitFullscreenElement))await(d.exitFullscreen?d.exitFullscreen():d.webkitExitFullscreen())}catch(e){}
+  if(on&&!(d.fullscreenElement||d.webkitFullscreenElement)){setTimeout(()=>{if(!(d.fullscreenElement||d.webkitFullscreenElement))openHelp()},400);return}
   if(on){let ok=false;try{await screen.orientation.lock('landscape');ok=true}catch(e){}if(!ok&&innerHeight>innerWidth)toast('Vire o celular de lado (destrave a rotação da tela) para jogar deitado',4500)}
   else try{screen.orientation.unlock()}catch(e){}
   fsLabel();
 }
 function fsLabel(){const on=!!(document.fullscreenElement||document.webkitFullscreenElement);$('bFull').textContent=on?'✕ Sair da tela cheia':'⤢ Tela cheia'}
 $('bFull').onclick=()=>setFull(!(document.fullscreenElement||document.webkitFullscreenElement));
+$('helpClose').onclick=()=>$('ovHelp').classList.add('hide');
+if(standalone)$('bFull').classList.add('hide');
 document.addEventListener('fullscreenchange',fsLabel);document.addEventListener('webkitfullscreenchange',fsLabel);
 addEventListener('orientationchange',()=>setTimeout(()=>{placePawns();const ct=V&&V.players[V.turn];if(ct)focusCell(disp[ct.id]??ct.pos,false,true)},350));
 let userPan=0;for(const ev of['touchstart','wheel','mousedown'])$('bwrap').addEventListener(ev,()=>userPan=Date.now(),{passive:true});
