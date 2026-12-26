@@ -360,7 +360,7 @@ const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return 
 const rid=()=>Math.random().toString(36).slice(2,10);
 let myId=ls.get('ad-id');if(!myId){myId=rid();ls.set('ad-id',myId)}
 let peer=null,conn=null,isHost=false,S=null,V=null,conns=new Map(),seen={},retry=0,lastState=0,reconnect=null,hostTick=0;
-let lastMoney=null,disp={},dlgI=-1,lastCard=null,lastDice=null,wake=null,lastFx=null,lastTurn=null,buyShown='';
+let hold={},lastMoney=null,disp={},dlgI=-1,lastCard=null,lastDice=null,wake=null,lastFx=null,lastTurn=null,buyShown='';
 
 const groupOf=g=>B.map((c,i)=>c.g===g?i:-1).filter(i=>i>=0);
 const ownsGroup=(s,pid,g)=>groupOf(g).every(i=>s.owner[i]===pid);
@@ -522,7 +522,7 @@ function land(p){
 function drawCard(p,d){
   if(!S.decks[d]||!S.decks[d].length)S.decks[d]=shuffle(DECK[d].length);
   const cd=DECK[d][S.decks[d].shift()];
-  S.card={d,x:cd.x,who:p.name,at:Date.now()};log(p.name+' tirou '+(d==='boi'?'Boi-Bumbá':'Festa Junina')+': '+cd.x);
+  S.card={d,x:cd.x,who:p.name,pid:p.id,from:p.pos,at:Date.now()};log(p.name+' tirou '+(d==='boi'?'Boi-Bumbá':'Festa Junina')+': '+cd.x);
   if(cd.k==='money'){fx(p.id,cd.v,'carta '+(d==='boi'?'Boi-Bumbá':'Festa Junina'));if(cd.v>0)p.money+=cd.v;else pay(p,-cd.v,null)}
   else if(cd.k==='go'){moveTo(p,0)}
   else if(cd.k==='move'){moveTo(p,cd.to);land(p)}
@@ -618,7 +618,7 @@ function placePawns(stepped){
   const keep=new Set();
   for(const d in by){const c=$('c'+d),cw=c.offsetWidth,ch=c.offsetHeight,pw=Math.max(14,Math.min(44,Math.min(cw,ch)*.46)),n=by[d].length;
     by[d].forEach((p,k)=>{keep.add(p.id);let el=pawnEls[p.id];if(!el){el=document.createElement('div');el.className='pawn';el.innerHTML=pawnSVG(p.color);$('pawns').appendChild(el);pawnEls[p.id]=el}
-      const walk=(disp[p.id]??p.pos)!==p.pos,w=walk?pw*1.75:pw;
+      const walk=(disp[p.id]??p.pos)!==(hold[p.id]??p.pos),w=walk?pw*1.75:pw;
       const x=c.offsetLeft+cw/2-w/2+(walk?0:(k-(n-1)/2)*pw*.62),y=c.offsetTop+ch*.94-w*4/3;
       el.classList.toggle('walk',walk);el.style.setProperty('--pw',w+'px');el.style.transform=`translate(${x}px,${y}px)`;el.style.zIndex=Math.round(y)+(walk?100000:0);el.classList.toggle('now',!!ct&&ct.id===p.id);
       if(stepped&&stepped.has(p.id)){el.classList.remove('hop');void el.offsetWidth;el.classList.add('hop')}})}
@@ -641,7 +641,7 @@ function drawBoard(s){
   placePawns();
 }
 setInterval(()=>{if(!V||V.phase!=='game')return;let ch=false;const st=new Set();
-  for(const p of V.players){const t=p.pos,d=disp[p.id];if(d===undefined){disp[p.id]=t;ch=true;continue}
+  for(const p of V.players){const t=hold[p.id]??p.pos,d=disp[p.id];if(d===undefined){disp[p.id]=t;ch=true;continue}
     if(d!==t){const fw=(t-d+40)%40;const nd=(fw>12||(p.jail&&t===10))?t:(d+1)%40;disp[p.id]=nd;st.add(p.id);ch=true;focusCell(nd,true);
       if(nd===t){const c=$('c'+t);c.classList.remove('land');void c.offsetWidth;c.classList.add('land')}}}
   if(ch)placePawns(st)},250);
@@ -659,7 +659,7 @@ function render0(s){
     const tk=s.rid+':'+s.turn;if(first||tk!==lastTurn){const ct=s.players[s.turn];lastTurn=tk;setTimeout(()=>{const me=s.players.find(p=>p.id===myId);const who=first&&me&&!me.out?me:ct;if(who)focusCell(disp[who.id]??who.pos,!first,first)},first?60:500)}
     const fa=s.fxAt||0;if(lastFx===null)lastFx=fa;else if(fa&&fa!==lastFx){lastFx=fa;if((s.now||0)-fa<8000&&s.fx&&s.fx.length)waitShowFx(s)}}
   if(s.phase==='over')renderOver(s);
-  if(s.phase==='game'){const at=s.card?s.card.at:0;if(lastCard===null)lastCard=at;else if(at&&at!==lastCard){lastCard=at;if((s.now||0)-at<8000)showCard(s.card)}}
+  if(s.phase==='game'){const at=s.card?s.card.at:0;if(lastCard===null)lastCard=at;else if(at&&at!==lastCard){lastCard=at;if((s.now||0)-at<8000)cardWhenArrived(s.card)}}
 }
 function renderMid(s){
   const ct=s.players[s.turn];
@@ -783,7 +783,8 @@ function buyDlg(s){
   if(!pend){$('ovBuy').classList.add('hide');return}
   const key=s.rid+':'+s.diceAt+':'+s.pending.i;if(buyShown===key)return;buyShown=key;const c=B[s.pending.i];
   $('buyBd').innerHTML=deedHTML(s.pending.i,s)+`<p style="margin:0;text-align:center;font-weight:800">Você tem ${fmt(me.money)}${me.money>=c.price?' · fica com '+fmt(me.money-c.price):''}</p><button class="green big" data-b="buy">Comprar por ${fmt(c.price)}</button><button class="sec" data-b="nobuy">Não comprar</button><button class="sec sm" data-b="look" style="border:0">Fechar e olhar o tabuleiro</button>`;
-  setTimeout(()=>{if(buyShown===key&&V.pending&&V.pending.k==='buy')$('ovBuy').classList.remove('hide')},s.diceAt&&Date.now()-lastDiceShow<2500?1700:0);
+  const t0=Date.now();const tick=()=>{if(buyShown!==key||!(V.pending&&V.pending.k==='buy'))return;const m=V.players.find(p=>p.id===myId);
+    if(((disp[myId]??m.pos)!==m.pos||hold[myId]!=null||!$('ovCard').classList.contains('hide'))&&Date.now()-t0<15000)return setTimeout(tick,120);setTimeout(()=>{if(buyShown===key&&V.pending&&V.pending.k==='buy')$('ovBuy').classList.remove('hide')},300)};tick();
 }
 let lastDiceShow=0;
 $('buyBd').addEventListener('click',e=>{const b=e.target.closest('button[data-b]');if(!b)return;$('ovBuy').classList.add('hide');if(b.dataset.b!=='look')send({t:b.dataset.b})});
@@ -889,11 +890,17 @@ function offerDlg(s){
 }
 $('dBd').addEventListener('click',e=>{const b=e.target.closest('button[data-o]');if(!b)return;send({t:b.dataset.o});closeDlg()});
 
-function showCard(cd){
-  $('cBox').className='sorte flip'+(cd.d==='fj'?' fj':'');$('cDeck').textContent=cd.d==='boi'?'Boi-Bumbá':'Festa Junina';$('cTxt').textContent=cd.x;$('cWho').textContent='Carta de '+cd.who;
-  $('ovCard').classList.remove('hide');clearTimeout(showCard.t);showCard.t=setTimeout(()=>$('ovCard').classList.add('hide'),4200);
+function cardWhenArrived(cd){
+  const p=V.players.find(q=>q.id===cd.pid);if(!p||cd.from==null){showCard(cd);return}
+  if((disp[p.id]??cd.from)!==cd.from)hold[p.id]=cd.from;const t0=Date.now();
+  const tick=()=>{if((disp[p.id]??cd.from)===cd.from||Date.now()-t0>12000)setTimeout(()=>showCard(cd,()=>{delete hold[p.id]}),350);else setTimeout(tick,100)};tick();
 }
-$('ovCard').onclick=()=>$('ovCard').classList.add('hide');
+function showCard(cd,done){
+  $('cBox').className='sorte flip'+(cd.d==='fj'?' fj':'');$('cDeck').textContent=cd.d==='boi'?'Boi-Bumbá':'Festa Junina';$('cTxt').textContent=cd.x;$('cWho').textContent='Carta de '+cd.who;
+  $('ovCard').classList.remove('hide');clearTimeout(showCard.t);showCard.done=done;showCard.t=setTimeout(hideCard,4200);
+}
+function hideCard(){clearTimeout(showCard.t);$('ovCard').classList.add('hide');const d=showCard.done;showCard.done=null;if(d)d()}
+$('ovCard').onclick=hideCard;
 $('ovFx').onclick=()=>$('ovFx').classList.add('hide');
 
 function renderOver(s){
