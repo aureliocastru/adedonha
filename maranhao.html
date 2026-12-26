@@ -359,22 +359,24 @@ const C=d=>({t:'card',d,n:d==='boi'?'Boi-Bumbá':'Festa Junina',s:d==='boi'?'Boi
 const B=[
  {t:'go',n:'Partida',s:'Partida'},
  P('Pedreiras','Pedreiras',1,60),C('fj'),P('Coroatá','Coroatá',1,70),T('Imposto de renda',200),
- R('Estrada de Ferro Carajás','Ferrovia'),P('Chapadinha','Chapa­dinha',2,100),C('boi'),P('Santa Inês','Santa Inês',2,100),P('Pinheiro','Pinheiro',2,120),
+ U('CAS Internet (provedor de internet)','CAS Internet'),P('Chapadinha','Chapa­dinha',2,100),C('boi'),P('Santa Inês','Santa Inês',2,100),P('Pinheiro','Pinheiro',2,120),
  {t:'jail',n:'Cadeia (só visitando)',s:'Cadeia'},
- P('Codó','Codó',3,140),U('Usina de energia','Energia'),P('Bacabal','Bacabal',3,140),P('Timon','Timon',3,160),
- R('Porto do Itaqui','Porto Itaqui'),P('Caxias','Caxias',4,180),C('fj'),P('Balsas','Balsas',4,180),P('Açailândia','Açailândia',4,200),
+ P('Codó','Codó',3,140),U('Equatorial (energia)','Equatorial'),P('Bacabal','Bacabal',3,140),P('Timon','Timon',3,160),
+ U('Produmar (aluguel de máquinas pesadas)','Produmar'),P('Caxias','Caxias',4,180),C('fj'),P('Balsas','Balsas',4,180),P('Açailândia','Açailândia',4,200),
  {t:'free',n:'Descanso nos Lençóis',s:'Descanso'},
  P('Carolina','Carolina',5,220),C('boi'),P('Tutóia','Tutóia',5,220),P('Santo Amaro do Maranhão','Santo Amaro',5,240),
- R('Ferry-boat da Ponta da Espera','Ferry-boat'),P('Barreirinhas','Barreiri­nhas',6,260),P('Alcântara','Alcântara',6,260),U('Estação de água','Água'),P('Raposa','Raposa',6,280),
+ U('Rei TV (TV por assinatura)','Rei TV'),P('Barreirinhas','Barreiri­nhas',6,260),P('Alcântara','Alcântara',6,260),U('CAEMA (água)','CAEMA'),P('Raposa','Raposa',6,280),
  {t:'gojail',n:'Vá para a cadeia',s:'Vá para a cadeia'},
  P('Paço do Lumiar','Paço do Lumiar',7,300),P('São José de Ribamar','Ribamar',7,300),C('fj'),P('Imperatriz','Imperatriz',7,320),
  R('Aeroporto de São Luís','Aeroporto'),C('boi'),P('São Mateus do Maranhão','São Mateus',8,350),T('IPVA',100),P('São Luís – Centro Histórico','São Luís',8,400)
 ];
 const MULT=[5,15,40,50,60];
+const UMULT=[4,8,12,16,20];
+const umult=(s,o)=>UMULT[Math.max(0,B.filter((x,j)=>x.t==='u'&&s.owner[j]===o&&!s.mort[j]).length-1)];
 const DECK={
  boi:[
   {x:'Avance até a Partida e receba R$ 200',k:'go'},
-  {x:'Pegue o ferry-boat: vá até o Ferry-boat da Ponta da Espera',k:'move',to:25},
+  {x:'Hora de assinar a TV: vá até a Rei TV',k:'move',to:25},
   {x:'Visite São Mateus do Maranhão',k:'move',to:37},
   {x:'Vá ver os Lençóis em Barreirinhas',k:'move',to:26},
   {x:'Multa por excesso de velocidade na BR-135: pague R$ 15',k:'money',v:-15},
@@ -385,7 +387,7 @@ const DECK={
   {x:'Reforma geral: pague R$ 25 por casa e R$ 100 por hotel',k:'repair',h:25,ho:100},
   {x:'Você bancou o arraial: pague R$ 50 a cada jogador',k:'each',v:-50},
   {x:'Voo marcado: vá até o Aeroporto de São Luís',k:'move',to:35},
-  {x:'Vá até o transporte mais próximo',k:'near'},
+  {x:'Precisou de uma retroescavadeira: vá até a Produmar',k:'move',to:15},
   {x:'Vendeu artesanato de buriti: receba R$ 50',k:'money',v:50}
  ],
  fj:[
@@ -424,8 +426,8 @@ function rentOf(s,i,sum){
   const c=B[i],o=s.owner[i];if(!o||s.mort[i])return 0;
   if(c.t==='p'){const h=s.houses[i]||0;return h?c.rent*MULT[h-1]:c.rent*(ownsGroup(s,o,c.g)?2:1)}
   const n=B.filter((x,j)=>x.t===c.t&&s.owner[j]===o&&!s.mort[j]).length;
-  if(c.t==='r')return 25*2**(n-1);
-  if(c.t==='u')return (sum||7)*(n===2?10:4);
+  if(c.t==='r')return 100;
+  if(c.t==='u')return (sum||7)*UMULT[n-1];
   return 0;
 }
 function worth(s,p){let w=p.money;B.forEach((c,i)=>{if(s.owner[i]===p.id){w+=s.mort[i]?c.price/2:c.price;if(c.t==='p')w+=(s.houses[i]||0)*hcost(i)}});return w}
@@ -695,7 +697,7 @@ function setDie(id,v,roll){const el=$(id),[fx,fy]=FACE_ROT[v]||[0,0];let [sx,sy]
 function buildBoard(){
   $('board').innerHTML=B.map((c,i)=>{const [r,col]=gpos(i);const corner=i%10===0;
     const band=c.t==='p'?`<span class="band" id="h${i}" style="background:${G[c.g].c}"></span>`:'';
-    const ic=c.t!=='p'?`<span class="ic">${c.t==='r'&&/Aero/.test(c.n)?'✈':c.t==='r'&&/Ferrovia/.test(c.s)?'≡':c.t==='u'&&/Água/.test(c.s)?'≈':ICON[c.t]}</span>`:'';
+    const ic=c.t!=='p'?`<span class="ic">${/Aero/.test(c.n)?'✈':/Equatorial/.test(c.n)?'⚡':/CAEMA/.test(c.n)?'≈':/CAS/.test(c.n)?'@':/Rei TV/.test(c.n)?'TV':/Produmar/.test(c.n)?'⚙':ICON[c.t]}</span>`:'';
     const pr=(c.price?`<small>${c.price}</small>`:c.amt?`<small>${c.amt}</small>`:'')+(c.price?`<span class="ob" id="o${i}"></span>`:'');
     return `<div class="cell t-${c.t}${corner?' corner':''}" id="c${i}" data-i="${i}" style="grid-row:${r};grid-column:${col}" role="button" aria-label="${esc(c.n)}">${band}<b>${esc(c.s)}</b>${ic}${pr}<span class="tk" id="k${i}"></span></div>`}).join('')
     +`<div class="mid"><div class="stripes"><i style="background:#1c3f94"></i><i style="background:#d7263d"></i><i style="background:#fff;outline:1px solid #ddd"></i><i style="background:#111"></i></div><h2>Negócios no Maranhão</h2><div class="dice3"><div class="dwrap" id="w1"><div class="cube" id="d1">${FACES}</div><i class="dsh"></i></div><div class="dwrap" id="w2"><div class="cube" id="d2">${FACES}</div><i class="dsh"></i></div></div><div class="turn" id="mTurn"></div><div class="logs" id="mLog"></div></div><div class="pawns" id="pawns"></div>`;
@@ -803,7 +805,7 @@ function renderPanel(s){
     $('pGot').textContent='Já entrou no jogo: '+fmt(me.got||0)}
   {const mine=B.map((c,i)=>i).filter(i=>s.owner[i]===myId);
    $('pCards').innerHTML=mine.length?`<h4><span>Suas terras</span><span>${mine.length}</span></h4><div class="mcs">${mine.map(i=>{const c=B[i],h=s.houses[i]||0,col=c.g?G[c.g].c:'#12306e';
-     return `<button class="mc${c.g===2||c.g===6?' lt':''}${s.mort[i]?' mort':''}" data-i="${i}" style="background:${col}"><b>${esc(c.n)}</b><span class="hz">${h===5?'hotel':h?h+(h>1?' casas':' casa'):''}</span><small>${s.mort[i]?'hipotecada':c.t==='u'?'aluguel: dados':'aluguel '+fmt(rentOf(s,i,7))}</small></button>`}).join('')}</div>`:''}
+     return `<button class="mc${c.g===2||c.g===6?' lt':''}${s.mort[i]?' mort':''}" data-i="${i}" style="background:${col}"><b>${esc(c.n)}</b><span class="hz">${h===5?'hotel':h?h+(h>1?' casas':' casa'):''}</span><small>${s.mort[i]?'hipotecada':c.t==='u'?'aluguel: '+umult(s,myId)+'× os dados':'aluguel '+fmt(rentOf(s,i,7))}</small></button>`}).join('')}</div>`:''}
   const offMe=s.offer&&s.offer.by!==myId&&(s.offer.seller===myId||s.offer.buyer===myId);$('tBadge').classList.toggle('hide',!offMe);
   if(!$('ovT').classList.contains('hide'))renderTerras(s);
   $('pExtra').innerHTML=me?`${me.jailCards?'Habeas corpus: '+me.jailCards+'<br>':''}Patrimônio ${fmt(worth(s,me))}`:'';
@@ -843,7 +845,7 @@ function renderTerras(s,force){
         const GN=[null,'marrom','azul-claro','rosa','laranja','vermelho','amarelo','verde','azul-escuro'];const g=k[0]==='g'?+k.slice(1):0;const title=k==='r'?'Transportes':k==='u'?'Serviços':'Conjunto '+GN[g];
         h+=`<div class="grp${g===2||g===6?' lt':''}" style="--gc:${col}"><div class="gh"><span>${title}</span><small>${myIdx.length} de ${idx.length}${full&&g?' · completo!':''}</small></div>`;
         for(const i of myIdx){const c=B[i],hh=s.houses[i]||0,gi=c.g?groupOf(c.g):[];const hasH=c.t==='p'&&gi.some(j=>s.houses[j]>0);
-          const rent=s.mort[i]?'hipotecada':c.t==='u'?(B.filter((x,j)=>x.t==='u'&&s.owner[j]===myId&&!s.mort[j]).length===2?'10×':'4×')+' os dados':fmt(rentOf(s,i,7));
+          const rent=s.mort[i]?'hipotecada':c.t==='u'?umult(s,myId)+'× os dados':fmt(rentOf(s,i,7));
           let btn='',why='';
           if(playing&&c.t==='p'){const min=Math.min(...gi.map(j=>s.houses[j]||0)),max=Math.max(...gi.map(j=>s.houses[j]||0));
             if(!full)why='Para construir, junte as outras desta cor: '+gi.filter(j=>s.owner[j]!==myId).map(j=>B[j].s+(s.owner[j]?' ('+nm(s.owner[j])+')':' (sem dono)')).join(', ')+'.';
@@ -867,7 +869,7 @@ function renderTerras(s,force){
       if(!theirs.length)h+='<div class="terra" style="--gc:#ccc"><span class="why">Ainda não tem terras.</span></div>';
       for(const i of theirs){const c=B[i];const hasH=c.t==='p'&&groupOf(c.g).some(j=>s.houses[j]>0);const col=c.g?G[c.g].c:'#12306e';
         const mineInGroup=c.g?groupOf(c.g).filter(j=>s.owner[j]===myId).length:0;
-        h+=`<div class="terra" style="--gc:${col}"><div class="tt"><b>${esc(c.n)}</b><span class="rent">${s.mort[i]?'hipotecada':'aluguel '+(c.t==='u'?'dados':fmt(rentOf(s,i,7)))}</span></div>${mineInGroup?`<div class="hs">Você já tem ${mineInGroup} desta cor</div>`:''}
+        h+=`<div class="terra" style="--gc:${col}"><div class="tt"><b>${esc(c.n)}</b><span class="rent">${s.mort[i]?'hipotecada':'aluguel '+(c.t==='u'?umult(s,p.id)+'× os dados':fmt(rentOf(s,i,7)))}</span></div>${mineInGroup?`<div class="hs">Você já tem ${mineInGroup} desta cor</div>`:''}
           ${hasH?'<div class="why">Tem casas na cor: não pode ser vendida agora.</div>':s.offer?'':`<details id="dc${i}"><summary>Fazer proposta de compra</summary><div class="offerf"><label for="pc${i}" style="margin:0">Oferecer quanto</label><input type="number" id="pc${i}" inputmode="numeric" min="1" value="${c.price}"><button data-t="offerbuy" data-i="${i}" ${''}>Enviar proposta a ${esc(p.name)}</button></div></details>`}<div class="btns"><button class="sec" data-t="deed" data-i="${i}">Ver escritura</button></div></div>`}
       h+='</div>'}
   }
@@ -894,8 +896,8 @@ function deedHTML(i,s){const c=B[i];const col=c.g?G[c.g].c:'#12306e';const dark=
   const tr=(k,a,b,cl)=>`<tr class="${k===on?'on':''}${cl?' '+cl:''}"><td>${a}</td><td>${b}</td></tr>`;
   if(c.t==='p'){rows=tr(0,'Aluguel',fmt(c.rent))+tr(1,'Com todas as cidades da cor',fmt(c.rent*2))+MULT.map((m,k)=>tr(k+2,k===4?'Com hotel':'Com '+(k+1)+(k?' casas':' casa'),fmt(c.rent*m))).join('')
     +tr(-9,'Cada casa custa',fmt(hcost(i)),'sep')+tr(-9,'Hotel custa',fmt(hcost(i))+' + 4 casas')+tr(-9,'Hipoteca vale',fmt(c.price/2))}
-  else if(c.t==='r')rows=[25,50,100,200].map((v,k)=>tr(k,k===3?'Com os 4 transportes':'Com '+(k+1)+(k?' transportes':' transporte'),fmt(v))).join('')+tr(-9,'Hipoteca vale',fmt(c.price/2),'sep');
-  else rows=tr(0,'Com 1 serviço','4× os dados')+tr(1,'Com os 2 serviços','10× os dados')+tr(-9,'Hipoteca vale',fmt(c.price/2),'sep');
+  else if(c.t==='r')rows=tr(0,'Aluguel',fmt(100))+tr(-9,'Hipoteca vale',fmt(c.price/2),'sep');
+  else rows=UMULT.map((m,k)=>tr(k,k===4?'Com os 5 serviços':'Com '+(k+1)+(k?' serviços':' serviço'),m+'× os dados')).join('')+tr(-9,'Hipoteca vale',fmt(c.price/2),'sep');
   return `<div class="deed"><div class="dh" style="background:${col};color:${dark?'#16213b':'#fff'}"><small>Escritura · ${c.t==='p'?'cidade':c.t==='r'?'transporte':'serviço'}</small><b>${esc(c.n)}</b><div style="font-weight:800">Preço ${fmt(c.price)}</div></div><table>${rows}</table></div>`}
 function buyDlg(s){
   const me=s.players.find(p=>p.id===myId),ct=s.players[s.turn];const pend=s.pending&&s.pending.k==='buy'&&ct&&ct.id===myId;
