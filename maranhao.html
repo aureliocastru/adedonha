@@ -43,8 +43,16 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
 .board{display:grid;grid-template-columns:1.35fr repeat(9,minmax(0,1fr)) 1.35fr;grid-template-rows:1.35fr repeat(9,minmax(0,1fr)) 1.35fr;aspect-ratio:1;width:100%;background:#0d2457;gap:2px;padding:2px;border-radius:16px;position:relative;container-type:inline-size}
 .cell{background:var(--board);position:relative;display:flex;flex-direction:column;align-items:center;overflow:hidden;cursor:pointer;padding:0 1px 2px;text-align:center;border-radius:3px}
 .cell .band{display:flex;justify-content:center;gap:1px;width:100%;height:22%;min-height:6px;flex:none}
-.cell .band s{display:block;width:22%;max-width:8px;height:70%;margin-top:6%;background:#2f9e44;border:1px solid #fff;border-radius:1px}
-.cell .band s.hotel{width:48%;max-width:18px;background:var(--red)}
+.cell .band svg{height:86%;width:auto;margin-top:4%;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45));animation:pop .4s ease-out both}
+.cell.h1,.cell.h2,.cell.h3,.cell.h4,.cell.h5{z-index:1}
+.cell.own.h1{box-shadow:inset 0 0 0 clamp(3px,.8cqw,5px) var(--own)}
+.cell.own.h2{box-shadow:inset 0 0 0 clamp(3px,1cqw,6px) var(--own);background:color-mix(in srgb,var(--own) 32%,#fff)}
+.cell.own.h3{box-shadow:inset 0 0 0 clamp(4px,1.2cqw,7px) var(--own);background:color-mix(in srgb,var(--own) 40%,#fff)}
+.cell.own.h4{box-shadow:inset 0 0 0 clamp(4px,1.4cqw,8px) var(--own),0 0 0 2px #fff;background:color-mix(in srgb,var(--own) 48%,#fff)}
+.cell.own.h5{background:linear-gradient(180deg,#fff6cf 0%,color-mix(in srgb,var(--own) 38%,#fff7d6) 100%);box-shadow:inset 0 0 0 clamp(2px,.6cqw,4px) #e8a800,inset 0 0 0 clamp(5px,1.6cqw,9px) var(--own),0 0 10px 2px rgba(255,207,63,.8)}
+.cell.own.h5:after{content:"";position:absolute;left:18%;right:18%;bottom:6%;top:42%;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 24'%3E%3Cpath d='M3 24V6l7-4 7 4v18z' fill='%23d7263d' opacity='.28'/%3E%3Cg fill='%23fff' opacity='.5'%3E%3Crect x='5.5' y='8' width='2.5' height='2.5'/%3E%3Crect x='12' y='8' width='2.5' height='2.5'/%3E%3Crect x='5.5' y='13' width='2.5' height='2.5'/%3E%3Crect x='12' y='13' width='2.5' height='2.5'/%3E%3C/g%3E%3C/svg%3E") center bottom/contain no-repeat;pointer-events:none}
+.cell.built{animation:built 1s ease-out}
+@keyframes built{0%{transform:scale(1)}30%{transform:scale(1.12)}100%{transform:scale(1)}}
 .cell b{font-size:clamp(6.5px,1.75cqw,12px);line-height:1.05;font-weight:800;margin-top:2px;hyphens:auto;-webkit-hyphens:auto;overflow-wrap:anywhere}
 .cell small{font-size:clamp(6.5px,1.35cqw,10px);color:var(--soft);font-weight:700}
 @container (max-width:560px){.cell small{display:none}.logs div:nth-child(n+3){display:none}.cell .ic{font-size:13px}}
@@ -52,7 +60,7 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
 .tok{width:clamp(9px,2.4cqw,16px);height:clamp(9px,2.4cqw,16px);border-radius:50%;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.5);transition:transform .15s}
 .tok.now{transform:scale(1.25)}
 .cell.own{background:color-mix(in srgb,var(--own) 24%,#fff);box-shadow:inset 0 0 0 clamp(2px,.6cqw,4px) var(--own)}
-.cell .ob{display:none;position:absolute;top:1px;right:1px;width:clamp(12px,3.2cqw,22px);height:clamp(12px,3.2cqw,22px);border-radius:50%;background:var(--own);color:#fff;font:800 clamp(7px,1.9cqw,13px)/1 Nunito,sans-serif;place-items:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);z-index:2}
+.cell .ob{display:none;position:absolute;bottom:2px;right:2px;width:clamp(12px,3.2cqw,22px);height:clamp(12px,3.2cqw,22px);border-radius:50%;background:var(--own);color:#fff;font:800 clamp(7px,1.9cqw,13px)/1 Nunito,sans-serif;place-items:center;border:2px solid #fff;box-shadow:0 1px 3px rgba(0,0,0,.4);z-index:2}
 .cell.own .ob{display:grid}
 .cell.mort b,.cell.mort small{opacity:.4;text-decoration:line-through}
 .cell.corner b{font-size:clamp(7px,1.9cqw,13px)}
@@ -123,7 +131,6 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
 .sheet-top .status{margin:0;font-size:20px;flex:1}
 .mini{display:flex;align-items:center;gap:6px}
 .mini .die{width:30px;height:30px;font-size:18px;border-width:2px;box-shadow:none}
-.mini b{font:800 18px "Baloo 2";color:var(--ok);margin-right:4px}
 .more{background:transparent;color:var(--soft);box-shadow:none;min-height:38px;font-size:14px;width:100%;margin-top:6px}
 @media(max-width:979px){
   body.ingame{overflow:hidden;overscroll-behavior:none}
@@ -132,14 +139,14 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
   .bcol{position:fixed;left:0;right:0;top:0;bottom:var(--sheet,200px);background:#0d2457}
   .bwrap{position:absolute;inset:0;border-radius:0;display:grid}
   .board{margin:auto;width:min(100vw,calc(100dvh - var(--sheet,200px)));border-radius:0}
-  .bwrap.near{display:block}.bwrap.near .board{width:940px;margin:0}
+  .bwrap.near{display:block}.bwrap.near .board{width:1180px;margin:0}
   .panel{position:fixed;left:0;right:0;bottom:0;z-index:10;max-height:80dvh;overflow:auto;background:var(--bg);padding:8px 8px calc(8px + env(safe-area-inset-bottom));border-radius:18px 18px 0 0;box-shadow:0 -6px 20px rgba(0,0,0,.45)}
   .panel .card{margin-bottom:8px;padding:12px}
   .panel .extra{display:none}.panel.open .extra{display:block}
   .fab{position:fixed;top:10px;right:10px;z-index:9}
   #gConn{position:fixed;top:16px;left:12px;z-index:9;margin:0}
 }
-@media(min-width:980px){.more{display:none}.bwrap.near{max-height:88vh}.bwrap.near .board{width:1150px}.fab{margin-top:8px}}
+@media(min-width:980px){.more{display:none}.bwrap.near{max-height:88vh}.bwrap.near .board{width:1420px}.fab{margin-top:8px}}
 .fxbox{background:#fff;border-radius:22px;width:min(380px,92vw);padding:16px 18px 14px;box-shadow:0 20px 50px rgba(0,0,0,.5);animation:pop .3s ease-out}
 @keyframes pop{0%{transform:scale(.8);opacity:0}70%{transform:scale(1.04)}100%{transform:none}}
 .fxhd{display:flex;align-items:center;gap:10px;font-weight:800;color:var(--soft);margin-bottom:8px}.fxhd i{width:10px;height:28px;border-radius:4px;flex:none}
@@ -168,6 +175,39 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
 @keyframes rise{0%{transform:translateY(30px);opacity:0}60%{transform:translateY(-6px);opacity:1}100%{transform:none}}
 .fx.neg.big .amt{animation:shakeamt .5s ease-in-out .2s}
 @keyframes shakeamt{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+.mbar{display:flex;align-items:center;gap:10px;margin-top:10px;padding-top:10px;border-top:2px solid #eef0f4}
+.saldo{flex:1;line-height:1.1}.saldo small{display:block;font-size:12px;color:var(--soft);font-weight:700}
+.saldo b{font:800 28px/1 "Baloo 2",sans-serif;color:var(--ink)}
+.delta{display:inline-block;margin-left:8px;font:800 16px/1 "Baloo 2",sans-serif;padding:3px 8px;border-radius:999px;vertical-align:4px;transition:opacity .6s}
+.delta.pos{background:#d3f9d8;color:#0b7a5d}.delta.neg{background:#ffe3e3;color:#c92a2a}.delta.flash{animation:pop .4s ease-out}
+#bTerras{position:relative;min-height:52px;padding:8px 16px;font-size:16px;flex:none}
+.badge{position:absolute;top:-6px;right:-6px;background:var(--red);color:#fff;border-radius:999px;min-width:22px;height:22px;font-size:13px;line-height:22px;padding:0 6px;border:2px solid #fff;animation:pulse 1s ease-in-out infinite}
+@keyframes pulse{50%{transform:scale(1.2)}}
+.tela{position:fixed;inset:0;z-index:28;background:#eef2f9;display:flex;flex-direction:column}
+.thd{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--bg);color:#fff}.thd h3{flex:1;font-size:24px}
+.thd .sec{background:#fff}
+.tabs{display:flex;gap:6px;padding:8px 10px;background:var(--bg);overflow-x:auto}
+.tabs button{flex:1 0 auto;min-height:40px;padding:6px 12px;font-size:14px;background:rgba(255,255,255,.15);box-shadow:none}
+.tabs button.on{background:#fff;color:var(--ink)}
+.tbd{flex:1;overflow:auto;padding:12px;max-width:720px;width:100%;margin:0 auto}
+.tbd #tHost{flex:none}
+.grp{background:#fff;border-radius:16px;margin-bottom:12px;overflow:hidden;box-shadow:0 3px 0 rgba(0,0,0,.08)}
+.grp>.gh{display:flex;align-items:center;gap:10px;padding:10px 14px;font-weight:800}
+.grp>.gh i{width:14px;height:22px;border-radius:4px;flex:none}.grp>.gh span{flex:1}.grp>.gh small{color:var(--soft);font-weight:700}
+.terra{padding:12px 14px;border-top:1px solid #eef0f4;display:grid;gap:8px}
+.terra .tt{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}.terra .tt b{font:800 20px/1.1 "Baloo 2",sans-serif;flex:1}
+.terra .tt .rent{font-weight:800;color:var(--ok)}
+.terra .hs{font-size:13px;color:var(--soft);font-weight:700}
+.terra .btns{display:flex;flex-wrap:wrap;gap:6px}.terra .btns button{flex:1 1 140px;min-height:42px;font-size:14px;padding:6px 10px}
+.terra .why{font-size:13px;color:var(--soft)}
+.terra.mort{background:#f8f9fb}.terra.mort .tt b{text-decoration:line-through;opacity:.6}
+.terra details summary{cursor:pointer;font-weight:800;color:var(--ink);font-size:14px;padding:6px 0;list-style:none}
+.terra details summary::-webkit-details-marker{display:none}.terra details summary:before{content:"▸ "}.terra details[open] summary:before{content:"▾ "}
+.offerf{display:grid;gap:6px;background:#f3f5fa;border-radius:12px;padding:10px}
+.offbox{background:#fff8db;border:3px solid var(--gold);border-radius:16px;padding:14px;margin-bottom:12px;display:grid;gap:8px}
+.offbox b{font:800 20px/1.15 "Baloo 2",sans-serif}
+.empty{background:#fff;border-radius:16px;padding:18px;text-align:center;color:var(--soft);font-weight:700}
+@media(max-width:979px){#game .extra{display:none}}
 .toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:800;z-index:40;max-width:92vw;text-align:center}
 .conn{font-size:13px;font-weight:800;text-align:center;color:#c9d6f5;margin-top:6px}
 .rank .pl .m{font-size:22px}
@@ -220,11 +260,11 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
       <button class="fab" id="bZoom">Ver tabuleiro inteiro</button><span class="conn" id="gConn"></span>
     </div>
     <div class="panel" id="panel">
-      <div class="card" id="sheet"><div class="sheet-top"><div class="status" id="pStatus"></div><div class="mini"><b id="pMoney2"></b><div class="die" id="s1">1</div><div class="die" id="s2">1</div></div></div><div class="act" id="pAct"></div><button class="more" id="bMore">Ver jogadores e minhas cidades ▲</button></div>
+      <div class="card" id="sheet"><div class="sheet-top"><div class="status" id="pStatus"></div><div class="mini"><div class="die" id="s1">1</div><div class="die" id="s2">1</div></div></div><div class="act" id="pAct"></div>
+        <div class="mbar"><div class="saldo"><small>Seu saldo</small><div><b id="pMoney2"></b><span class="delta" id="pDelta"></span></div><small id="pGot"></small></div><button class="gold" id="bTerras">Minhas terras<span class="badge hide" id="tBadge">!</span></button></div></div>
       <div class="extra">
       <div class="card"><h3>Você</h3><div class="row" style="align-items:flex-end"><div><div class="muted">Dinheiro</div><div class="money" id="pMoney"></div></div><div class="muted" id="pExtra" style="text-align:right"></div></div><div class="props" id="pProps" style="margin-top:10px"></div></div>
       <div class="card"><h3>Jogadores</h3><div id="pList"></div></div>
-      <div class="card hide" id="pHost"><h3>Banco</h3><div class="act"><button class="sec sm" id="bSkip">Pular a vez de quem está offline</button><button class="sec sm" id="bEnd">Encerrar partida (ganha o mais rico)</button></div></div>
       </div>
     </div>
   </div>
@@ -239,6 +279,11 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
 </div>
 
 <div class="ov hide" id="ovDlg"><div class="dlg"><div class="hd" id="dHd"></div><div class="bd" id="dBd"></div></div></div>
+<div class="tela hide" id="ovT"><div class="thd"><h3>Minhas terras</h3><button class="sec sm" id="tClose">Fechar</button></div>
+  <div class="tabs" role="tablist"><button data-tab="mine" class="on">Minhas terras</button><button data-tab="neg">Comprar de outros</button><button data-tab="jog">Jogadores</button></div>
+  <div class="tbd" id="tBd"></div>
+  <div class="tbd hide" id="tHost"><div class="card"><h3>Banco</h3><div class="act"><button class="sec sm" id="bSkip">Pular a vez de quem está offline</button><button class="sec sm" id="bEnd">Encerrar partida (ganha o mais rico)</button></div></div></div>
+</div>
 <div class="ov hide" id="ovBuy"><div class="dlg"><div class="bd" id="buyBd"></div></div></div>
 <div class="ov hide" id="ovFx" style="background:rgba(10,18,40,.55)"><div class="fxbox"><div class="fxhd" id="fxHd"></div><div id="fxBd"></div><p class="muted" style="margin:10px 0 0;text-align:center">toque para fechar</p></div></div>
 <div class="diceov hide" id="diceov"><div class="die" id="b1">1</div><div class="die" id="b2">1</div></div>
@@ -314,7 +359,7 @@ const ls={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return 
 const rid=()=>Math.random().toString(36).slice(2,10);
 let myId=ls.get('ad-id');if(!myId){myId=rid();ls.set('ad-id',myId)}
 let peer=null,conn=null,isHost=false,S=null,V=null,conns=new Map(),seen={},retry=0,lastState=0,reconnect=null,hostTick=0;
-let disp={},dlgI=-1,lastCard=null,lastDice=null,wake=null,lastFx=null,lastTurn=null,buyShown='';
+let lastMoney=null,disp={},dlgI=-1,lastCard=null,lastDice=null,wake=null,lastFx=null,lastTurn=null,buyShown='';
 
 const groupOf=g=>B.map((c,i)=>c.g===g?i:-1).filter(i=>i>=0);
 const ownsGroup=(s,pid,g)=>groupOf(g).every(i=>s.owner[i]===pid);
@@ -415,7 +460,7 @@ function hostHandle(m,pid){
     }
     if(m.t==='accept'&&S.offer&&S.offer.by!==pid&&(S.offer.seller===pid||S.offer.buyer===pid)){
       const o=S.offer,s=pl(o.seller),b=pl(o.buyer),cc=B[o.i];S.offer=null;
-      if(S.owner[o.i]===o.seller&&b.money>=o.price&&!(cc.t==='p'&&groupOf(cc.g).some(j=>S.houses[j]>0))){b.money-=o.price;s.money+=o.price;S.owner[o.i]=o.buyer;log(b.name+' comprou '+cc.n+' de '+s.name+' por '+fmt(o.price))}
+      if(S.owner[o.i]===o.seller&&b.money>=o.price&&!(cc.t==='p'&&groupOf(cc.g).some(j=>S.houses[j]>0))){b.money-=o.price;s.money+=o.price;s.got=(s.got||0)+o.price;S.owner[o.i]=o.buyer;log(b.name+' comprou '+cc.n+' de '+s.name+' por '+fmt(o.price))}
       else log('A proposta por '+cc.n+' não pôde ser fechada');
       return done();
     }
@@ -450,7 +495,7 @@ function roll(p){
   S.rolled=!dbl;if(dbl)log(p.name+' tirou dupla: joga de novo');
 }
 function fxStart(p){S.fx=[];S.fxAt=Date.now();S.fxBy=p.id}
-function fx(pid,v,why,other){if(S.fx)S.fx.push({p:pid,v,why,o:other||null})}
+function fx(pid,v,why,other){if(v>0){const q=S.players.find(p=>p.id===pid);if(q)q.got=(q.got||0)+v}if(S.fx)S.fx.push({p:pid,v,why,o:other||null})}
 function step(p,n){const np=(p.pos+n)%40;if(np<p.pos){p.money+=200;log(p.name+' passou pela Partida e recebeu R$ 200');fx(p.id,200,'passou pela Partida')}p.pos=np;log(p.name+' tirou '+S.dice[0]+' e '+S.dice[1]+' e foi para '+B[np].n);land(p)}
 function moveTo(p,to){if(to<p.pos){p.money+=200;log(p.name+' passou pela Partida e recebeu R$ 200');fx(p.id,200,'passou pela Partida')}p.pos=to}
 function goJail(p){p.pos=10;p.jail=1;S.doubles=0;S.rolled=true;log(p.name+' foi para a cadeia');fx(p.id,0,'foi para a cadeia')}
@@ -565,7 +610,7 @@ function placePawns(stepped){
   if(!V||V.phase!=='game')return;const ct=V.players[V.turn];const by={};
   for(const p of V.players){if(p.out)continue;const d=disp[p.id]??p.pos;(by[d]=by[d]||[]).push(p)}
   const keep=new Set();
-  for(const d in by){const c=$('c'+d),cw=c.offsetWidth,ch=c.offsetHeight,pw=Math.max(14,Math.min(36,Math.min(cw,ch)*.48)),n=by[d].length;
+  for(const d in by){const c=$('c'+d),cw=c.offsetWidth,ch=c.offsetHeight,pw=Math.max(14,Math.min(44,Math.min(cw,ch)*.46)),n=by[d].length;
     by[d].forEach((p,k)=>{keep.add(p.id);let el=pawnEls[p.id];if(!el){el=document.createElement('div');el.className='pawn';el.innerHTML=pawnSVG(p.color);$('pawns').appendChild(el);pawnEls[p.id]=el}
       const x=c.offsetLeft+cw/2-pw/2+(k-(n-1)/2)*pw*.62,y=c.offsetTop+ch*.94-pw*4/3;
       el.style.setProperty('--pw',pw+'px');el.style.transform=`translate(${x}px,${y}px)`;el.style.zIndex=Math.round(y);el.classList.toggle('now',!!ct&&ct.id===p.id);
@@ -574,11 +619,17 @@ function placePawns(stepped){
 }
 new ResizeObserver(()=>{$('pawns').classList.add('still');placePawns();requestAnimationFrame(()=>$('pawns').classList.remove('still'))}).observe($('board'));
 
+const HOUSE='<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M6 1 11.4 5.6H9.8V11H2.2V5.6H.6z" fill="#2f9e44" stroke="#fff" stroke-width="1"/><rect x="5" y="7.4" width="2" height="3.6" fill="#1b5e2a"/></svg>';
+const HOTEL='<svg viewBox="0 0 26 12" aria-hidden="true"><path d="M1 11.5V3.5L13 .8l12 2.7v8z" fill="#d7263d" stroke="#fff" stroke-width="1"/><g fill="#fff"><rect x="4" y="5" width="2.4" height="2.4"/><rect x="9" y="5" width="2.4" height="2.4"/><rect x="14.6" y="5" width="2.4" height="2.4"/><rect x="19.6" y="5" width="2.4" height="2.4"/></g><rect x="11.4" y="8.2" width="3.2" height="3.3" fill="#7a1020"/></svg>';
+const lastH={};
 function drawBoard(s){
   B.forEach((c,i)=>{const el=$('c'+i);const o=s.owner[i];const op=o&&s.players.find(p=>p.id===o);
     el.classList.toggle('own',!!op);if(op){el.style.setProperty('--own',op.color);$('o'+i).textContent=op.name.trim().charAt(0).toUpperCase();el.setAttribute('aria-label',c.n+' — de '+op.name)}else if(c.price)el.setAttribute('aria-label',c.n);
     el.classList.toggle('mort',!!s.mort[i]);
-    if(c.t==='p'){const h=s.houses[i]||0;$('h'+i).innerHTML=h===5?'<s class="hotel"></s>':'<s></s>'.repeat(h)}
+    if(c.t==='p'){const h=s.houses[i]||0;const was=lastH[i];
+      if(was!==h){$('h'+i).innerHTML=h===5?HOTEL:HOUSE.repeat(h);for(let k=1;k<=5;k++)el.classList.toggle('h'+k,h===k);
+        if(was!==undefined&&h>was){el.classList.remove('built');void el.offsetWidth;el.classList.add('built');floatText(cellXY(i),h===5?'HOTEL!':'+1 casa','#2f9e44')}
+        lastH[i]=h}}
   });
   placePawns();
 }
@@ -626,15 +677,87 @@ function renderPanel(s){
   } else if(me&&!me.out)a+=`<p class="muted" style="margin:0">Enquanto espera, toque numa casa do tabuleiro para ver, construir ou fazer proposta.</p>`;
   if(s.offer&&s.offer.by===myId)a+=`<div class="muted" style="font-weight:800">Proposta enviada por ${esc(B[s.offer.i].n)} (${fmt(s.offer.price)}) — esperando resposta.</div><button class="sec sm" data-a="cancel">Cancelar proposta</button>`;
   $('pAct').innerHTML=a;
-  $('pMoney').textContent=me?fmt(me.money):'—';$('pMoney2').textContent=me&&!me.out?fmt(me.money):'';
+  $('pMoney').textContent=me?fmt(me.money):'—';$('pMoney2').textContent=me?(me.out?'faliu':fmt(me.money)):'—';
+  if(me){if(lastMoney!==null&&me.money!==lastMoney){const d=me.money-lastMoney,el=$('pDelta');el.textContent=(d>0?'+ ':'− ')+fmt(Math.abs(d));el.className='delta '+(d>0?'pos':'neg');void el.offsetWidth;el.classList.add('flash');el.style.opacity=1;clearTimeout(el.t);el.t=setTimeout(()=>el.style.opacity=.55,6000)}lastMoney=me.money;
+    $('pGot').textContent='Já entrou no jogo: '+fmt(me.got||0)}
+  const offMe=s.offer&&s.offer.by!==myId&&(s.offer.seller===myId||s.offer.buyer===myId);$('tBadge').classList.toggle('hide',!offMe);
+  if(!$('ovT').classList.contains('hide'))renderTerras(s);
   $('pExtra').innerHTML=me?`${me.jailCards?'Habeas corpus: '+me.jailCards+'<br>':''}Patrimônio ${fmt(worth(s,me))}`:'';
   const props=B.map((c,i)=>i).filter(i=>s.owner[i]===myId);
   $('pProps').innerHTML=props.length?props.map(i=>{const c=B[i];const h=s.houses[i]||0;return `<button class="prop${s.mort[i]?' mort':''}" data-i="${i}"><i style="background:${c.g?G[c.g].c:'#12306e'}"></i>${esc(c.s)}${h?' · '+(h===5?'hotel':h+(h>1?' casas':' casa')):''}</button>`}).join(''):'<span class="muted">Nenhuma cidade ainda.</span>';
   $('pList').innerHTML=s.players.map((p,k)=>`<div class="pl${p.out?' out':''}${k===s.turn?' cur':''}"><span class="dot" style="background:${p.color}"></span><span class="n">${esc(p.name)}${p.id===myId?' (você)':''}</span><span class="m">${p.out?'faliu':fmt(p.money)}</span><span class="w">${p.out?'':esc(B[p.pos].n)+(p.jail?' · preso':'')+' · '+B.filter((c,i)=>s.owner[i]===p.id).length+' propriedades'}${p.on?'':' · offline'}</span></div>`).join('');
-  $('pHost').classList.toggle('hide',!isHost);
+  $('tHost').classList.toggle('hide',!isHost||tTab!=='jog');
 }
 $('pAct').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.dataset.a==='deed'){buyShown='';buyDlg(V);return}send({t:b.dataset.a})});
-$('bMore').onclick=()=>{const o=$('panel').classList.toggle('open');$('bMore').textContent=o?'Fechar ▼':'Ver jogadores e minhas cidades ▲';if(!o)$('panel').scrollTop=0};
+let tTab='mine';
+$('bTerras').onclick=()=>{$('ovT').classList.remove('hide');renderTerras(V,true)};
+$('tClose').onclick=()=>$('ovT').classList.add('hide');
+$('ovT').querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(!b)return;tTab=b.dataset.tab;$('ovT').querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));renderTerras(V,true)});
+function renderTerras(s,force){
+  if(!s||s.phase!=='game')return;const box=$('tBd');const f=document.activeElement;
+  if(!force&&f&&box.contains(f)&&/INPUT|SELECT/.test(f.tagName))return;
+  const keep={};box.querySelectorAll('input,select').forEach(x=>keep[x.id]=x.value);const open=[...box.querySelectorAll('details[open]')].map(d=>d.id);
+  const me=s.players.find(p=>p.id===myId);const playing=me&&!me.out;const others=s.players.filter(p=>p.id!==myId&&!p.out);
+  const nm=id=>{const p=s.players.find(q=>q.id===id);return p?p.name:''};
+  let h='';
+  // proposta aberta
+  const o=s.offer;
+  if(o&&(o.seller===myId||o.buyer===myId)){const c=B[o.i];const forMe=o.by!==myId;
+    h+=`<div class="offbox"><span class="muted" style="font-weight:800">${forMe?'Proposta para você':'Sua proposta, esperando resposta'}</span><b>${forMe?(o.seller===myId?esc(nm(o.by))+' quer comprar '+esc(c.n)+' por '+fmt(o.price):esc(nm(o.by))+' quer vender '+esc(c.n)+' para você por '+fmt(o.price)):(o.seller===myId?'Vender '+esc(c.n)+' para '+esc(nm(o.buyer)):'Comprar '+esc(c.n)+' de '+esc(nm(o.seller)))+' por '+fmt(o.price)}</b>
+      ${forMe?`<div class="row"><button class="green" data-t="accept">Aceitar</button><button class="sec" data-t="decline">Recusar</button></div>`:`<button class="sec" data-t="cancel">Cancelar proposta</button>`}</div>`}
+  else if(o)h+=`<p class="muted" style="margin:0 0 10px">Há uma proposta aberta entre ${esc(nm(o.seller))} e ${esc(nm(o.buyer))}. Espere ela terminar para fazer outra.</p>`;
+  if(tTab==='mine'){
+    if(!me)h+='<div class="empty">Você está só assistindo.</div>';
+    else{
+      h+=`<div class="row" style="margin-bottom:12px"><div class="card" style="margin:0"><div class="muted">Saldo</div><div class="money">${fmt(me.money)}</div></div><div class="card" style="margin:0"><div class="muted">Patrimônio</div><div class="money" style="color:var(--ink)">${fmt(worth(s,me))}</div></div></div>`;
+      const mine=B.map((c,i)=>i).filter(i=>s.owner[i]===myId);
+      if(!mine.length)h+='<div class="empty">Você ainda não tem terras. Caia numa cidade sem dono e compre!</div>';
+      const keys=[...new Set(mine.map(i=>B[i].g?'g'+B[i].g:B[i].t))];
+      for(const k of keys){
+        const idx=B.map((c,i)=>i).filter(i=>(B[i].g?'g'+B[i].g:B[i].t)===k);const myIdx=idx.filter(i=>s.owner[i]===myId);
+        const col=k[0]==='g'?G[+k.slice(1)].c:'#12306e';const full=myIdx.length===idx.length;
+        const title=k==='r'?'Transportes':k==='u'?'Serviços':'Cidades desta cor';
+        h+=`<div class="grp"><div class="gh"><i style="background:${col}"></i><span>${title}</span><small>${myIdx.length} de ${idx.length}${full&&k[0]==='g'?' · cor completa!':''}</small></div>`;
+        for(const i of myIdx){const c=B[i],hh=s.houses[i]||0,gi=c.g?groupOf(c.g):[];const hasH=c.t==='p'&&gi.some(j=>s.houses[j]>0);
+          const rent=s.mort[i]?'hipotecada':c.t==='u'?(B.filter((x,j)=>x.t==='u'&&s.owner[j]===myId&&!s.mort[j]).length===2?'10×':'4×')+' os dados':fmt(rentOf(s,i,7));
+          let btn='',why='';
+          if(playing&&c.t==='p'){const min=Math.min(...gi.map(j=>s.houses[j]||0)),max=Math.max(...gi.map(j=>s.houses[j]||0));
+            if(!full)why='Para construir, junte as outras desta cor: '+gi.filter(j=>s.owner[j]!==myId).map(j=>B[j].s+(s.owner[j]?' ('+nm(s.owner[j])+')':' (sem dono)')).join(', ')+'.';
+            else if(gi.some(j=>s.mort[j]))why='Resgate as hipotecas da cor antes de construir.';
+            else if(hh<5&&hh!==min)why='Construa por igual: primeiro nas outras cidades da cor.';
+            if(hh<5)btn+=`<button class="green" data-t="build" data-i="${i}" ${!full||hh!==min||gi.some(j=>s.mort[j])||me.money<hcost(i)?'disabled':''}>${hh===4?'Construir hotel':'Construir casa'} · ${fmt(hcost(i))}</button>`;
+            if(hh>0)btn+=`<button class="sec" data-t="sellh" data-i="${i}" ${hh!==max?'disabled':''}>Vender ${hh===5?'hotel':'casa'} · +${fmt(hcost(i)/2)}</button>`;}
+          if(playing)btn+=s.mort[i]?`<button class="sec" data-t="unmort" data-i="${i}" ${me.money<Math.ceil(c.price*.55)?'disabled':''}>Resgatar · ${fmt(Math.ceil(c.price*.55))}</button>`:`<button class="sec" data-t="mort" data-i="${i}" ${hasH?'disabled':''}>Hipotecar · +${fmt(c.price/2)}</button>`;
+          btn+=`<button class="sec" data-t="deed" data-i="${i}">Ver escritura</button>`;
+          let sell='';
+          if(playing&&others.length)sell=hasH?'<div class="why">Para vender esta terra, venda antes as casas da cor.</div>':s.offer?'':`<details id="dv${i}"><summary>Vender para outro jogador</summary><div class="offerf"><label for="to${i}" style="margin:0">Para quem</label><select id="to${i}">${others.map(p=>`<option value="${esc(p.id)}">${esc(p.name)} (tem ${fmt(p.money)})</option>`).join('')}</select><label for="pr${i}" style="margin:0">Por quanto</label><input type="number" id="pr${i}" inputmode="numeric" min="1" value="${c.price}"><button data-t="offer" data-i="${i}">Enviar proposta</button></div></details>`;
+          h+=`<div class="terra${s.mort[i]?' mort':''}"><div class="tt"><b>${esc(c.n)}</b><span class="rent">aluguel ${rent}</span></div>${c.t==='p'?`<div class="hs">${hh===5?'Com hotel':hh?hh+(hh>1?' casas':' casa'):'Sem casas'}</div>`:''}<div class="btns">${btn}</div>${why?`<div class="why">${esc(why)}</div>`:''}${sell}</div>`}
+        h+='</div>'}
+    }
+  }
+  if(tTab==='neg'){
+    if(!playing)h+='<div class="empty">Só quem está jogando pode comprar de outros.</div>';
+    else if(!others.length)h+='<div class="empty">Não há outros jogadores.</div>';
+    else for(const p of others){const theirs=B.map((c,i)=>i).filter(i=>s.owner[i]===p.id);
+      h+=`<div class="grp"><div class="gh"><span class="dot" style="background:${p.color}"></span><span>${esc(p.name)}</span><small>${fmt(p.money)} · ${theirs.length} terras</small></div>`;
+      if(!theirs.length)h+='<div class="terra"><span class="why">Ainda não tem terras.</span></div>';
+      for(const i of theirs){const c=B[i];const hasH=c.t==='p'&&groupOf(c.g).some(j=>s.houses[j]>0);const col=c.g?G[c.g].c:'#12306e';
+        const mineInGroup=c.g?groupOf(c.g).filter(j=>s.owner[j]===myId).length:0;
+        h+=`<div class="terra"><div class="tt"><i style="width:12px;height:22px;border-radius:4px;background:${col};flex:none"></i><b>${esc(c.n)}</b><span class="rent">${s.mort[i]?'hipotecada':'aluguel '+(c.t==='u'?'dados':fmt(rentOf(s,i,7)))}</span></div>${mineInGroup?`<div class="hs">Você já tem ${mineInGroup} desta cor</div>`:''}
+          ${hasH?'<div class="why">Tem casas na cor: não pode ser vendida agora.</div>':s.offer?'':`<details id="dc${i}"><summary>Fazer proposta de compra</summary><div class="offerf"><label for="pc${i}" style="margin:0">Oferecer quanto</label><input type="number" id="pc${i}" inputmode="numeric" min="1" value="${c.price}"><button data-t="offerbuy" data-i="${i}" ${''}>Enviar proposta a ${esc(p.name)}</button></div></details>`}<div class="btns"><button class="sec" data-t="deed" data-i="${i}">Ver escritura</button></div></div>`}
+      h+='</div>'}
+  }
+  if(tTab==='jog'){h+='<div class="grp">'+s.players.map((p,k)=>`<div class="pl${p.out?' out':''}${k===s.turn?' cur':''}" style="padding:10px 14px"><span class="dot" style="background:${p.color}"></span><span class="n">${esc(p.name)}${p.id===myId?' (você)':''}</span><span class="m">${p.out?'faliu':fmt(p.money)}</span><span class="w">${p.out?'':esc(B[p.pos].n)+(p.jail?' · preso':'')+' · '+B.filter((c,i)=>s.owner[i]===p.id).length+' terras · patrimônio '+fmt(worth(s,p))}${p.on?'':' · offline'}</span></div>`).join('')+'</div>'}
+  box.innerHTML=h;
+  for(const id in keep){const x=document.getElementById(id);if(x&&box.contains(x))x.value=keep[id]}
+  open.forEach(id=>{const d=document.getElementById(id);if(d)d.open=true});
+  $('tHost').classList.toggle('hide',!isHost||tTab!=='jog');
+}
+$('tBd').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;const t=b.dataset.t,i=+b.dataset.i;
+  if(t==='deed'){openDlg(i);return}
+  if(t==='offer'){const price=Math.floor(+$('pr'+i).value);if(!(price>0))return toast('Digite um valor');send({t:'offer',i,price,to:$('to'+i).value});toast('Proposta enviada');return}
+  if(t==='offerbuy'){const price=Math.floor(+$('pc'+i).value);if(!(price>0))return toast('Digite um valor');send({t:'offer',i,price});toast('Proposta enviada');return}
+  send(isNaN(i)?{t}:{t,i})});
 new ResizeObserver(()=>{if(!$('panel').classList.contains('open')&&innerWidth<980)document.documentElement.style.setProperty('--sheet',$('panel').offsetHeight+'px')}).observe($('sheet'));
 function rentRow(s,i){const c=B[i],o=s.owner[i];if(!o)return -1;if(c.t==='p'){const h=s.houses[i]||0;return h?h+1:ownsGroup(s,o,c.g)?1:0}return B.filter((x,j)=>x.t===c.t&&s.owner[j]===o&&!s.mort[j]).length-1}
 function deedHTML(i,s){const c=B[i];const col=c.g?G[c.g].c:'#12306e';const dark=c.g===6||c.g===2;const on=rentRow(s,i);let rows='';
