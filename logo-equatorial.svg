@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 230">
+  <rect width="360" height="230" fill="#fff"/>
+  <circle cx="180" cy="82" r="58" fill="#0a4fa3"/>
+  <circle cx="180" cy="82" r="58" fill="none" stroke="#ffcf3f" stroke-width="6"/>
+  <path d="M192 38 150 92h26l-12 44 46-58h-27z" fill="#ffcf3f" stroke="#fff" stroke-width="3" stroke-linejoin="round"/>
+  <text x="180" y="190" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="900" font-size="46" fill="#0a4fa3" letter-spacing="1">Equatorial</text>
+  <text x="180" y="218" text-anchor="middle" font-family="Arial,Helvetica,sans-serif" font-weight="700" font-size="20" fill="#5d6680" letter-spacing="6">ENERGIA</text>
+</svg>
