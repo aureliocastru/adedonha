@@ -257,6 +257,13 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
 .btnl.sec{background:#fff;color:var(--ink);border:2px solid var(--ink);box-shadow:none}
 .dot.f{width:24px;height:24px;background-size:cover!important;background-position:center!important;border:2px solid var(--pc);box-shadow:0 0 0 1px #fff}
 .cell .ob.fob{background-size:cover!important;background-position:center!important;width:clamp(16px,4.4cqw,30px);height:clamp(16px,4.4cqw,30px)}
+.tri{display:flex;align-items:center;gap:10px;background:#fff;border-radius:12px;padding:10px 12px;margin:0 10px 8px;font-weight:800;cursor:pointer;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.tri input{width:22px;height:22px;flex:none}.tri i{width:10px;height:28px;border-radius:4px;flex:none}.tri span{flex:1}.tri small{color:var(--soft)}
+.tri:has(input:checked){outline:3px solid var(--gc);background:color-mix(in srgb,var(--gc) 10%,#fff)}
+.trm{display:grid;gap:6px;margin:4px 10px 0;font-size:14px}
+.tsum{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:8px;align-items:center;background:#f3f5fa;border-radius:14px;padding:12px}
+.tsum b{display:block;font-size:13px;color:var(--soft);margin-bottom:6px}.tsum .arr{font:800 26px "Baloo 2";color:var(--soft)}
+.tch{display:inline-block;margin:0 4px 4px 0;padding:4px 8px;border-radius:8px;font-weight:800;font-size:13px}.tch.money{background:#d3f9d8;color:#0b7a5d}
 .toast{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:12px;font-weight:800;z-index:40;max-width:92vw;text-align:center}
 .conn{font-size:13px;font-weight:800;text-align:center;color:#c9d6f5;margin-top:6px}
 .rank .pl .m{font-size:22px}
@@ -336,7 +343,7 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
 
 <div class="ov hide" id="ovDlg"><div class="dlg"><div class="hd" id="dHd"></div><div class="bd" id="dBd"></div></div></div>
 <div class="tela hide" id="ovT"><div class="thd"><h3>Minhas terras</h3><button class="sec sm" id="tClose">Fechar</button></div>
-  <div class="tabs" role="tablist"><button data-tab="mine" class="on">Minhas terras</button><button data-tab="neg">Comprar de outros</button><button data-tab="jog">Jogadores</button></div>
+  <div class="tabs" role="tablist"><button data-tab="mine" class="on">Minhas terras</button><button data-tab="troca">Trocar</button><button data-tab="neg">Comprar de outros</button><button data-tab="jog">Jogadores</button></div>
   <div class="tbd" id="tBd"></div>
   <div class="tbd hide" id="tHost"><div class="card"><h3>Banco</h3><div class="act"><button class="sec sm" id="bSkip">Pular a vez de quem está offline</button><button class="sec sm" id="bEnd">Encerrar partida (ganha o mais rico)</button></div></div></div>
 </div>
@@ -567,18 +574,19 @@ function hostHandle(m,pid){
     if(m.t==='unmort'&&c&&S.owner[i]===pid&&S.mort[i]){const v=Math.ceil(c.price*0.55);if(p.money>=v){p.money-=v;delete S.mort[i];log(p.name+' resgatou a hipoteca de '+c.n)}return done()}
     if(m.t==='offer'&&c&&S.owner[i]&&!S.offer){
       const price=Math.floor(+m.price);if(!(price>0&&price<100000))return;
-      if(c.t==='p'&&groupOf(c.g).some(j=>S.houses[j]>0))return;
-      let seller,buyer;if(S.owner[i]===pid){seller=pid;buyer=String(m.to)}else{seller=S.owner[i];buyer=pid}
-      const o=pl(buyer===pid?seller:buyer);if(!o||o.out||seller===buyer)return;
-      S.offer={id:rid(),i,price,seller,buyer,by:pid};log(p.name+' fez uma proposta por '+c.n+': '+fmt(price));return done();
+      if(S.owner[i]===pid)makeOffer(pid,String(m.to),[i],[],0,price);else makeOffer(pid,S.owner[i],[],[i],price,0);return done();
     }
-    if(m.t==='accept'&&S.offer&&S.offer.by!==pid&&(S.offer.seller===pid||S.offer.buyer===pid)){
-      const o=S.offer,s=pl(o.seller),b=pl(o.buyer),cc=B[o.i];S.offer=null;
-      if(S.owner[o.i]===o.seller&&b.money>=o.price&&!(cc.t==='p'&&groupOf(cc.g).some(j=>S.houses[j]>0))){b.money-=o.price;s.money+=o.price;s.got=(s.got||0)+o.price;S.owner[o.i]=o.buyer;log(b.name+' comprou '+cc.n+' de '+s.name+' por '+fmt(o.price))}
-      else log('A proposta por '+cc.n+' não pôde ser fechada');
+    if(m.t==='trade'&&!S.offer){makeOffer(pid,String(m.to),Array.isArray(m.ga)?m.ga:[],Array.isArray(m.gb)?m.gb:[],m.ma,m.mb);return done()}
+    if(m.t==='accept'&&S.offer&&S.offer.b===pid){
+      const o=S.offer,A=pl(o.a),Q=pl(o.b);S.offer=null;
+      const ok=A&&Q&&!A.out&&o.ga.every(i=>S.owner[i]===o.a&&!hasHouses(i))&&o.gb.every(i=>S.owner[i]===o.b&&!hasHouses(i))&&A.money>=o.ma&&Q.money>=o.mb;
+      if(ok){o.ga.forEach(i=>S.owner[i]=o.b);o.gb.forEach(i=>S.owner[i]=o.a);A.money+=o.mb-o.ma;Q.money+=o.ma-o.mb;
+        log('Negócio fechado: '+A.name+' deu '+lst(o.ga,o.ma)+' e '+Q.name+' deu '+lst(o.gb,o.mb));
+        fxStart(A);const d=o.mb-o.ma;if(d){fx(A.id,d,'negócio com '+Q.name,Q.id);fx(Q.id,-d,'negócio com '+A.name,A.id)}else{fx(A.id,0,'fechou negócio com '+Q.name);fx(Q.id,0,'fechou negócio com '+A.name)}}
+      else log('A proposta não pôde ser fechada (mudou alguma coisa ou faltou dinheiro)');
       return done();
     }
-    if((m.t==='decline'||m.t==='cancel')&&S.offer&&(S.offer.seller===pid||S.offer.buyer===pid)){log(p.name+(m.t==='cancel'?' cancelou':' recusou')+' a proposta por '+B[S.offer.i].n);S.offer=null;return done()}
+    if((m.t==='decline'||m.t==='cancel')&&S.offer&&(S.offer.a===pid||S.offer.b===pid)){log(p.name+(m.t==='cancel'?' cancelou':' recusou')+' a proposta');S.offer=null;return done()}
   }
   if(m.t==='leave'&&pid!==S.host){
     if(S.phase==='lobby')S.players=S.players.filter(q=>q.id!==pid);
@@ -592,6 +600,15 @@ function hostHandle(m,pid){
   else if(m.t==='new'&&S.phase==='over'){if(S.solo)startGame();else{S.phase='lobby';S.log=[];broadcast()}}
 }
 function done(){checkWin();broadcast()}
+const hasHouses=i=>B[i].t==='p'&&groupOf(B[i].g).some(j=>S.houses[j]>0);
+const lst=(arr,m)=>arr.map(i=>B[i].s).concat(m?[fmt(m)]:[]).join(' + ')||'nada';
+function makeOffer(pid,to,ga,gb,ma,mb){
+  const p=pl(pid),q=pl(to);if(!p||!q||q.out||q.id===pid||S.offer)return false;
+  ga=[...new Set(ga.map(Number))].filter(i=>B[i]&&S.owner[i]===pid&&!hasHouses(i));gb=[...new Set(gb.map(Number))].filter(i=>B[i]&&S.owner[i]===to&&!hasHouses(i));
+  ma=Math.max(0,Math.floor(+ma||0));mb=Math.max(0,Math.floor(+mb||0));if(ma>99999||mb>99999)return false;
+  if(!(ga.length||ma)||!(gb.length||mb)||(!ga.length&&!gb.length))return false;
+  S.offer={id:rid(),a:pid,b:to,ga,gb,ma,mb,by:pid};log(p.name+' fez uma proposta a '+q.name+': dá '+lst(ga,ma)+' e pede '+lst(gb,mb));return true;
+}
 function startSolo(n,k){
   const names=['Robô Zé','Dona Máquina','Tio Chip'];isHost=true;keepAwake();if(myFace)faces[myId]=myFace;
   S={code:'TESTE',solo:true,phase:'lobby',host:myId,players:[{id:myId,name:n,color:COLORS[0],on:true}].concat(names.slice(0,k).map((b,j)=>({id:'bot'+(j+1),name:b,color:COLORS[j+1],on:true,bot:true}))),owner:{},houses:{},mort:{},log:[],turn:0,dice:[1,1],rolled:false,doubles:0,pending:null,offer:null,card:null,decks:{boi:[],fj:[]}};
@@ -599,8 +616,10 @@ function startSolo(n,k){
 }
 let botBusy=0,botOfferAt=0,botOn=false;
 function botLoop(){if(botOn)return;botOn=true;setInterval(()=>{if(!isHost||!S||S.phase!=='game')return;const now=Date.now();
-  const o=S.offer;if(o){const cp=pl(o.by===o.seller?o.buyer:o.seller);if(cp&&cp.bot){if(!botOfferAt)botOfferAt=now+1800;else if(now>=botOfferAt){botOfferAt=0;const c=B[o.i];
-    const ok=cp.id===o.seller?o.price>=Math.round(c.price*1.5):(o.price<=Math.round(c.price*1.15)&&cp.money-o.price>=200);hostHandle({t:ok?'accept':'decline'},cp.id);if(!ok)toast(cp.name+' recusou a proposta')}}}
+  const o=S.offer;if(o){const cp=pl(o.b);if(cp&&cp.bot){if(!botOfferAt)botOfferAt=now+1800;else if(now>=botOfferAt){botOfferAt=0;
+    const val=i=>S.mort[i]?B[i].price/2:B[i].price,gain=o.ga.reduce((t,i)=>t+val(i),0)+o.ma,loss=o.gb.reduce((t,i)=>t+val(i),0)+o.mb;
+    const completes=o.gb.some(i=>B[i].g&&groupOf(B[i].g).every(j=>j===i||S.owner[j]===o.a||o.gb.includes(j)));
+    const ok=gain>=loss*(completes?2:1.4)&&cp.money-o.mb>=100;hostHandle({t:ok?'accept':'decline'},cp.id);toast(cp.name+(ok?' aceitou':' recusou')+' a proposta')}}}
   const p=cur();if(!p||!p.bot||p.out||now<botBusy)return;
   if(p.jail&&!S.rolled){if(p.jailCards){botBusy=now+1000;return hostHandle({t:'usecard'},p.id)}if(p.money>350){botBusy=now+1000;return hostHandle({t:'payjail'},p.id)}}
   if(S.pending&&S.pending.k==='buy'){const c=B[S.pending.i];botBusy=now+1300;return hostHandle({t:p.money-c.price>=150?'buy':'nobuy'},p.id)}
@@ -685,7 +704,7 @@ function bankrupt(p,to,why){
   log(p.name+' '+(why||'foi à falência')+(to?' e entregou tudo a '+to.name:''));
   if(to)to.money+=p.money;p.money=0;p.out=true;p.jail=0;
   B.forEach((c,i)=>{if(S.owner[i]===p.id){delete S.houses[i];if(to)S.owner[i]=to.id;else{delete S.owner[i];delete S.mort[i]}}});
-  if(S.offer&&(S.offer.seller===p.id||S.offer.buyer===p.id))S.offer=null;
+  if(S.offer&&(S.offer.a===p.id||S.offer.b===p.id))S.offer=null;
   if(cur()&&cur().id===p.id&&S.phase==='game'){S.pending=null;if(!checkWin())nextTurn()}
 }
 function nextTurn(){
@@ -836,7 +855,7 @@ function renderPanel(s){
       else a+=`<button class="red big" data-a="roll">Jogar os dados</button>`;
     } else a+=`<button class="big" data-a="end">Passar a vez</button>`;
   } else if(me&&!me.out)a+=`<p class="muted" style="margin:0">Enquanto espera, toque numa casa do tabuleiro para ver, construir ou fazer proposta.</p>`;
-  if(s.offer&&s.offer.by===myId)a+=`<div class="muted" style="font-weight:800">Proposta enviada por ${esc(B[s.offer.i].n)} (${fmt(s.offer.price)}) — esperando resposta.</div><button class="sec sm" data-a="cancel">Cancelar proposta</button>`;
+  if(s.offer&&s.offer.a===myId){const q=s.players.find(p=>p.id===s.offer.b);a+=`<div class="muted" style="font-weight:800">Proposta enviada a ${esc(q?q.name:'')} — esperando resposta.</div><button class="sec sm" data-a="cancel">Cancelar proposta</button>`}
   $('pAct').innerHTML=a;
   $('pMoney').textContent=me?fmt(me.money):'—';$('pMoney2').textContent=me?(me.out?'faliu':fmt(me.money)):'—';
   if(me){if(lastMoney!==null&&me.money!==lastMoney){const d=me.money-lastMoney,el=$('pDelta');el.textContent=(d>0?'+ ':'− ')+fmt(Math.abs(d));el.className='delta '+(d>0?'pos':'neg');void el.offsetWidth;el.classList.add('flash');el.style.opacity=1;clearTimeout(el.t);el.t=setTimeout(()=>el.style.opacity=.55,6000)}lastMoney=me.money;
@@ -844,7 +863,7 @@ function renderPanel(s){
   {const mine=B.map((c,i)=>i).filter(i=>s.owner[i]===myId);
    $('pCards').innerHTML=mine.length?`<h4><span>Suas terras</span><span>${mine.length}</span></h4><div class="mcs">${mine.map(i=>{const c=B[i],h=s.houses[i]||0,col=c.g?G[c.g].c:'#12306e';
      return `<button class="mc${c.g===2||c.g===6?' lt':''}${s.mort[i]?' mort':''}" data-i="${i}" style="background:${col}"><b>${esc(c.n)}</b><span class="hz">${h===5?'hotel':h?h+(h>1?' casas':' casa'):''}</span><small>${s.mort[i]?'hipotecada':c.t==='u'?'aluguel: '+umult(s,myId)+'× os dados':'aluguel '+fmt(rentOf(s,i,7))}</small></button>`}).join('')}</div>`:''}
-  const offMe=s.offer&&s.offer.by!==myId&&(s.offer.seller===myId||s.offer.buyer===myId);$('tBadge').classList.toggle('hide',!offMe);
+  const offMe=!!(s.offer&&s.offer.b===myId);$('tBadge').classList.toggle('hide',!offMe);
   if(!$('ovT').classList.contains('hide'))renderTerras(s);
   $('pExtra').innerHTML=me?`${me.jailCards?'Habeas corpus: '+me.jailCards+'<br>':''}Patrimônio ${fmt(worth(s,me))}`:'';
   const props=B.map((c,i)=>i).filter(i=>s.owner[i]===myId);
@@ -853,23 +872,23 @@ function renderPanel(s){
   $('tHost').classList.toggle('hide',!isHost||tTab!=='jog');
 }
 $('pAct').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.dataset.a==='deed'){buyShown='';buyDlg(V);return}send({t:b.dataset.a})});
-let tTab='mine';
+let tTab='mine',tradeTo='';
 $('bTerras').onclick=()=>{$('ovT').classList.remove('hide');renderTerras(V,true)};
 $('tClose').onclick=()=>$('ovT').classList.add('hide');
 $('ovT').querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(!b)return;tTab=b.dataset.tab;$('ovT').querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));renderTerras(V,true)});
 function renderTerras(s,force){
   if(!s||s.phase!=='game')return;const box=$('tBd');const f=document.activeElement;
   if(!force&&f&&box.contains(f)&&/INPUT|SELECT/.test(f.tagName))return;
-  const keep={};box.querySelectorAll('input,select').forEach(x=>keep[x.id]=x.value);const open=[...box.querySelectorAll('details[open]')].map(d=>d.id);
+  const keep={};box.querySelectorAll('input,select').forEach(x=>keep[x.id]=x.type==='checkbox'?x.checked:x.value);const open=[...box.querySelectorAll('details[open]')].map(d=>d.id);
   const me=s.players.find(p=>p.id===myId);const playing=me&&!me.out;const others=s.players.filter(p=>p.id!==myId&&!p.out);
   const nm=id=>{const p=s.players.find(q=>q.id===id);return p?p.name:''};
   let h='';
   // proposta aberta
   const o=s.offer;
-  if(o&&(o.seller===myId||o.buyer===myId)){const c=B[o.i];const forMe=o.by!==myId;
-    h+=`<div class="offbox"><span class="muted" style="font-weight:800">${forMe?'Proposta para você':'Sua proposta, esperando resposta'}</span><b>${forMe?(o.seller===myId?esc(nm(o.by))+' quer comprar '+esc(c.n)+' por '+fmt(o.price):esc(nm(o.by))+' quer vender '+esc(c.n)+' para você por '+fmt(o.price)):(o.seller===myId?'Vender '+esc(c.n)+' para '+esc(nm(o.buyer)):'Comprar '+esc(c.n)+' de '+esc(nm(o.seller)))+' por '+fmt(o.price)}</b>
+  if(o&&(o.a===myId||o.b===myId)){const forMe=o.b===myId;
+    h+=`<div class="offbox"><span class="muted" style="font-weight:800">${forMe?'Proposta de '+esc(nm(o.a))+' para você':'Sua proposta para '+esc(nm(o.b))+', esperando resposta'}</span>${offerHTML(o,s)}
       ${forMe?`<div class="row"><button class="green" data-t="accept">Aceitar</button><button class="sec" data-t="decline">Recusar</button></div>`:`<button class="sec" data-t="cancel">Cancelar proposta</button>`}</div>`}
-  else if(o)h+=`<p class="muted" style="margin:0 0 10px">Há uma proposta aberta entre ${esc(nm(o.seller))} e ${esc(nm(o.buyer))}. Espere ela terminar para fazer outra.</p>`;
+  else if(o)h+=`<p class="muted" style="margin:0 0 10px">Há uma proposta aberta entre ${esc(nm(o.a))} e ${esc(nm(o.b))}. Espere ela terminar para fazer outra.</p>`;
   if(tTab==='mine'){
     if(!me)h+='<div class="empty">Você está só assistindo.</div>';
     else{
@@ -911,17 +930,41 @@ function renderTerras(s,force){
           ${hasH?'<div class="why">Tem casas na cor: não pode ser vendida agora.</div>':s.offer?'':`<details id="dc${i}"><summary>Fazer proposta de compra</summary><div class="offerf"><label for="pc${i}" style="margin:0">Oferecer quanto</label><input type="number" id="pc${i}" inputmode="numeric" min="1" value="${c.price}"><button data-t="offerbuy" data-i="${i}" ${''}>Enviar proposta a ${esc(p.name)}</button></div></details>`}<div class="btns"><button class="sec" data-t="deed" data-i="${i}">Ver escritura</button></div></div>`}
       h+='</div>'}
   }
+  if(tTab==='troca'){
+    if(!playing)h+='<div class="empty">Só quem está jogando pode trocar.</div>';
+    else if(!others.length)h+='<div class="empty">Não há outros jogadores.</div>';
+    else if(s.offer)h+='<div class="empty">Termine a proposta aberta antes de fazer outra.</div>';
+    else{
+      if(!others.some(p=>p.id===tradeTo))tradeTo=others[0].id;const q=others.find(p=>p.id===tradeTo);
+      const can=id=>B.map((c,i)=>i).filter(i=>s.owner[i]===id&&!(B[i].t==='p'&&groupOf(B[i].g).some(j=>s.houses[j]>0)));
+      const item=(i,side)=>{const c=B[i],col=c.g?G[c.g].c:'#12306e';return `<label class="tri"><input type="checkbox" id="tr${side}${i}" data-${side==='A'?'ga':'gb'}="${i}"><i style="background:${col}"></i><span>${esc(c.n)}${s.mort[i]?' <small>(hipotecada)</small>':''}</span><small>${fmt(c.price)}</small></label>`};
+      const mine=can(myId),theirs=can(q.id);
+      h+=`<div class="grp" style="--gc:#12306e"><div class="gh"><span>Trocar com</span></div><div style="padding:0 12px"><select id="trTo">${others.map(p=>`<option value="${esc(p.id)}"${p.id===tradeTo?' selected':''}>${esc(p.name)} (tem ${fmt(p.money)})</option>`).join('')}</select></div></div>
+      <div class="grp" style="--gc:#d7263d"><div class="gh"><span>Você dá</span><small>você tem ${fmt(me.money)}</small></div><div class="trl">${mine.length?mine.map(i=>item(i,'A')).join(''):'<p class="why" style="margin:0 12px">Você não tem terras livres para trocar.</p>'}
+        <label class="trm" for="trMa">+ dinheiro que você dá <input type="number" id="trMa" inputmode="numeric" min="0" value="0"></label></div></div>
+      <div class="grp" style="--gc:#14a37f"><div class="gh"><span>Você pede de ${esc(q.name)}</span><small>${esc(q.name)} tem ${fmt(q.money)}</small></div><div class="trl">${theirs.length?theirs.map(i=>item(i,'B')).join(''):'<p class="why" style="margin:0 12px">'+esc(q.name)+' não tem terras livres para trocar.</p>'}
+        <label class="trm" for="trMb">+ dinheiro que você pede <input type="number" id="trMb" inputmode="numeric" min="0" value="0"></label></div></div>
+      <p class="why" style="margin:0 0 8px">Terras de uma cor com casas não entram em troca: venda as casas antes.</p>
+      <button class="green" data-t="trade" style="width:100%;min-height:52px">Enviar proposta de troca</button>`;
+    }
+  }
   if(tTab==='jog'){h+='<div class="grp" style="--gc:#12306e"><div class="gh"><span>Jogadores</span></div>'+s.players.map((p,k)=>`<div class="pl${p.out?' out':''}${k===s.turn?' cur':''}" style="padding:10px 14px">${dotHTML(p)}<span class="n">${esc(p.name)}${p.id===myId?' (você)':''}</span><span class="m">${p.out?(p.left?'saiu':'faliu'):fmt(p.money)}</span><span class="w">${p.out?'':esc(B[p.pos].n)+(p.jail?' · preso':'')+' · '+B.filter((c,i)=>s.owner[i]===p.id).length+' terras · patrimônio '+fmt(worth(s,p))}${p.on?'':' · offline'}</span></div>`).join('')+'</div>';
     if(me&&!isHost&&!me.out)h+='<button class="red" id="bSair" data-t="sair" style="width:100%;margin-top:6px">Sair da partida</button><p class="muted" style="margin:6px 0 0;text-align:center">Quem sai deixa o jogo: as terras voltam para o banco.</p>';
     if(isHost&&s.solo)h+='<button class="red" data-t="solosair" style="width:100%;margin-top:6px">Sair do jogo contra a máquina</button>';
     else if(isHost)h+='<p class="muted" style="margin:6px 0 0;text-align:center">Você é o banco: para terminar, use “Encerrar partida”.</p>'}
   box.innerHTML=h;
-  for(const id in keep){const x=document.getElementById(id);if(x&&box.contains(x))x.value=keep[id]}
+  for(const id in keep){const x=document.getElementById(id);if(x&&box.contains(x)&&id!=='trTo'){if(x.type==='checkbox')x.checked=keep[id];else x.value=keep[id]}}
   open.forEach(id=>{const d=document.getElementById(id);if(d)d.open=true});
   $('tHost').classList.toggle('hide',!isHost||tTab!=='jog');
 }
+$('tBd').addEventListener('change',e=>{if(e.target.id==='trTo'){tradeTo=e.target.value;renderTerras(V,true)}});
 $('tBd').addEventListener('click',e=>{const b=e.target.closest('button[data-t]');if(!b)return;const t=b.dataset.t,i=+b.dataset.i;
   if(t==='deed'){openDlg(i);return}
+  if(t==='trade'){const ga=[...$('tBd').querySelectorAll('input[data-ga]:checked')].map(x=>+x.dataset.ga),gb=[...$('tBd').querySelectorAll('input[data-gb]:checked')].map(x=>+x.dataset.gb);
+    const ma=Math.max(0,Math.floor(+$('trMa').value||0)),mb=Math.max(0,Math.floor(+$('trMb').value||0));
+    if(!ga.length&&!gb.length)return toast('Marque pelo menos uma terra');if(!(ga.length||ma))return toast('Marque o que você dá');if(!(gb.length||mb))return toast('Marque o que você pede');
+    const me=V.players.find(p=>p.id===myId);if(ma>me.money)return toast('Você não tem '+fmt(ma));
+    send({t:'trade',to:tradeTo,ga,gb,ma,mb});toast('Proposta de troca enviada');return}
   if(t==='solosair'){location.href=location.pathname;return}
   if(t==='sair'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Toque de novo para sair';setTimeout(()=>{delete b.dataset.sure;b.textContent='Sair da partida'},3500);return}
     send({t:'leave'});setTimeout(()=>{try{peer.destroy()}catch(e){}location.href=location.pathname},700);return}
@@ -1037,17 +1080,25 @@ $('ovDlg').addEventListener('click',e=>{if(e.target.id==='ovDlg')return closeDlg
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closeDlg()});
 
 // ---------- proposta recebida ----------
+function offerHTML(o,s){
+  const chips=(arr,m)=>arr.map(i=>{const c=B[i];return `<span class="tch" style="background:${c.g?G[c.g].c:'#12306e'};color:${c.g===2||c.g===6?'#16213b':'#fff'}">${esc(c.s)}</span>`}).join('')+(m?`<span class="tch money">+ ${fmt(m)}</span>`:'')||'<span class="why">nada</span>';
+  const meA=o.a===myId,meB=o.b===myId;
+  const left=meB?['Você recebe',chips(o.ga,o.ma)]:meA?['Você dá',chips(o.ga,o.ma)]:['Dá',chips(o.ga,o.ma)];
+  const right=meB?['Você dá',chips(o.gb,o.mb)]:meA?['Você recebe',chips(o.gb,o.mb)]:['Pede',chips(o.gb,o.mb)];
+  return `<div class="tsum"><div><b>${left[0]}</b><div>${left[1]}</div></div><div class="arr">⇄</div><div><b>${right[0]}</b><div>${right[1]}</div></div></div>`;
+}
 let offerShown='';
 function offerDlg(s){
-  const o=s.offer;const forMe=o&&o.by!==myId&&(o.seller===myId||o.buyer===myId);
+  const o=s.offer;const forMe=!!(o&&o.b===myId);
   if(!forMe){if(offerShown){offerShown='';if(!$('ovDlg').classList.contains('hide')&&dlgI===-2)closeDlg()}return}
   if(offerShown===o.id)return;offerShown=o.id;
-  const c=B[o.i];const from=s.players.find(p=>p.id===o.by);const iSell=o.seller===myId;
-  dlgI=-2;$('dHd').classList.remove('hide');$('dHd').style.background=c.g?G[c.g].c:'#12306e';$('dHd').style.color=c.g===6||c.g===2?'#16213b':'#fff';
-  $('dHd').innerHTML=`<div style="font-size:13px;font-weight:800;opacity:.85">Proposta de ${esc(from?from.name:'alguém')}</div><h3>${esc(c.n)}</h3>`;
-  $('dBd').innerHTML=`<p style="margin:0;font-size:18px;font-weight:800">${iSell?esc(from.name)+' quer comprar sua cidade por '+fmt(o.price):esc(from.name)+' quer vender esta cidade para você por '+fmt(o.price)}</p><button class="green" data-o="accept">Aceitar</button><button class="sec" data-o="decline">Recusar</button>`;
+  const from=s.players.find(p=>p.id===o.a);
+  dlgI=-2;$('dHd').classList.remove('hide');$('dHd').style.background='#12306e';$('dHd').style.color='#fff';
+  $('dHd').innerHTML=`<div style="font-size:13px;font-weight:800;opacity:.85">Proposta de negócio</div><h3>${esc(from?from.name:'Alguém')} quer negociar</h3>`;
+  $('dBd').innerHTML=offerHTML(o,s)+`<button class="green" data-o="accept">Aceitar</button><button class="sec" data-o="decline">Recusar</button>`;
   $('ovDlg').classList.remove('hide');
 }
+
 $('dBd').addEventListener('click',e=>{const b=e.target.closest('button[data-o]');if(!b)return;send({t:b.dataset.o});closeDlg()});
 
 function cardWhenArrived(cd){
