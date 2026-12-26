@@ -371,6 +371,24 @@ const B=[
  R('Aeroporto de São Luís','Aeroporto'),C('boi'),P('São Mateus do Maranhão','São Mateus',8,350),T('IPVA',100),P('São Luís – Centro Histórico','São Luís',8,400)
 ];
 const MULT=[5,15,40,50,60];
+const WHY={
+ 'Pedreiras':'pernoite numa pousada em Pedreiras','Coroatá':'almoço caprichado em Coroatá','Chapadinha':'hospedagem em Chapadinha',
+ 'Santa Inês':'compras no comércio de Santa Inês','Pinheiro':'passeio pela Baixada em Pinheiro','Codó':'estadia em Codó',
+ 'Bacabal':'hotel no centro de Bacabal','Timon':'jantar em Timon, de frente para Teresina','Caxias':'visita ao Morro do Alecrim em Caxias',
+ 'Balsas':'hospedagem em Balsas, a terra da soja','Açailândia':'parada para descansar em Açailândia','Carolina':'banho nas cachoeiras de Carolina',
+ 'Tutóia':'passeio de barco no Delta em Tutóia','Santo Amaro do Maranhão':'trilha de jipe pelos Lençóis em Santo Amaro','Barreirinhas':'passeio de lancha pelos Lençóis em Barreirinhas',
+ 'Alcântara':'visita às ruínas históricas de Alcântara','Raposa':'peixada na beira da praia na Raposa','Paço do Lumiar':'fim de semana em Paço do Lumiar',
+ 'São José de Ribamar':'romaria e almoço em São José de Ribamar','Imperatriz':'hotel em Imperatriz, a capital do Tocantins maranhense','São Mateus do Maranhão':'noite de festa em São Mateus do Maranhão',
+ 'São Luís – Centro Histórico':'hospedagem num casarão do Centro Histórico de São Luís','Aeroporto de São Luís':['passagem de avião saindo de São Luís','taxa de embarque no Aeroporto de São Luís'],
+ 'CAS Internet':['Maratonou série a noite toda: conta da CAS Internet','O sobrinho baixou 300 jogos no seu Wi-Fi: conta da CAS Internet','Internet tão boa que até o vizinho descobriu a senha: conta da CAS Internet',
+   'Ficou 6 horas vendo vídeo de gatinho: conta da CAS Internet','Mandou 2 mil áudios no grupo da família: conta da CAS Internet','Colocou fibra óptica até no galinheiro: conta da CAS Internet',
+   'A sogra descobriu as redes sociais: conta da CAS Internet','Ganhou a discussão no grupo da família com 40 prints: conta da CAS Internet'],
+ 'Equatorial':['Deixou o ar-condicionado ligado a noite toda: conta de luz da Equatorial','Passou a roupa da família inteira: conta de luz da Equatorial','Freezer cheio de juçara: conta de luz da Equatorial'],
+ 'Produmar':['Alugou uma retroescavadeira para cavar a piscina: Produmar','Pegou uma escavadeira para abrir a estrada do sítio: Produmar','Precisou de um guindaste para subir a caixa d’água: Produmar'],
+ 'Rei TV':['Assinou o pacote de futebol para ver o Sampaio: mensalidade da Rei TV','Maratona de novela com a sogra: mensalidade da Rei TV','Pacote de filmes para o fim de semana: mensalidade da Rei TV'],
+ 'CAEMA':['Lavou o carro com a mangueira: conta de água da CAEMA','Encheu a piscininha das crianças: conta de água da CAEMA','Banho de meia hora: conta de água da CAEMA']
+};
+const whyOf=c=>{const w=WHY[c.n];return Array.isArray(w)?w[Math.floor(Math.random()*w.length)]:(w||'aluguel de '+c.n)};
 const UMULT=[4,8,12,16,20];
 const umult=(s,o)=>UMULT[Math.max(0,B.filter((x,j)=>x.t==='u'&&s.owner[j]===o&&!s.mort[j]).length-1)];
 const DECK={
@@ -605,7 +623,7 @@ function land(p){
     if(o===p.id)return;
     if(S.mort[i]){log(c.n+' está hipotecada: ninguém paga aluguel');return}
     const ow=pl(o),r=rentOf(S,i,sum);
-    log(p.name+' pagou '+fmt(r)+(c.why?' a '+ow.name+': '+c.why:' de aluguel a '+ow.name+' por '+c.n));const why=c.why||'aluguel de '+c.n;fx(p.id,-r,why,ow.id);fx(ow.id,r,why,p.id);pay(p,r,ow);return;
+    const why=whyOf(c);log(p.name+' pagou '+fmt(r)+' a '+ow.name+' — '+why);fx(p.id,-r,why,ow.id);fx(ow.id,r,why,p.id);pay(p,r,ow);return;
   }
   if(c.t==='tax'){log(p.name+' pagou '+fmt(c.amt)+' de '+c.n);fx(p.id,-c.amt,c.n);pay(p,c.amt,null);return}
   if(c.t==='card'){drawCard(p,c.d);return}
