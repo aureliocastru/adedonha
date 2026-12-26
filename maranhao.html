@@ -347,6 +347,15 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
 }
 #tBd.cols{max-width:1120px}
 @media (min-width:820px){#tBd.cols{column-count:2;column-gap:14px}#tBd.cols>*{break-inside:avoid}#tBd.cols>.row,#tBd.cols>.offbox,#tBd.cols>p,#tBd.cols>.empty{column-span:all}}
+.micb{position:absolute;left:calc(10px + env(safe-area-inset-left,0));bottom:10px;z-index:12;width:52px;height:52px;min-height:0;padding:0;border-radius:50%;background:#fff;color:var(--ink);box-shadow:0 4px 12px rgba(0,0,0,.45);display:grid;place-items:center;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none;transition:transform .12s,background .12s}
+.micb svg{width:26px;height:26px;pointer-events:none}
+.micb:active{transform:none}
+.micb.on{background:var(--red);color:#fff;transform:scale(1.18);box-shadow:0 0 0 7px rgba(215,38,61,.35),0 4px 12px rgba(0,0,0,.45)}
+.micb.off{opacity:.75}
+@media (max-width:979px) and (orientation:portrait){.micb{top:auto;bottom:8px;left:auto;right:8px;width:50px;height:50px}}
+@media (orientation:landscape) and (min-width:640px){.micb{position:fixed;left:auto;right:calc(var(--pw) + 8px);bottom:calc(8px + env(safe-area-inset-bottom,0));width:48px;height:48px}}
+.talk{font-weight:800;color:var(--red);font-size:clamp(11px,2.8cqw,16px);display:flex;align-items:center;gap:4px}
+.talk:empty{display:none}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -400,7 +409,7 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
   <div class="game">
     <div class="bcol">
       <div class="bwrap" id="bwrap"><div class="board" id="board"></div></div>
-      <button class="fab" id="bZoom">Ver tabuleiro inteiro</button><button class="fab fs" id="bFull">⤢ Tela cheia</button><span class="conn" id="gConn"></span>
+      <button class="fab" id="bZoom">Ver tabuleiro inteiro</button><button class="fab fs" id="bFull">⤢ Tela cheia</button><span class="conn" id="gConn"></span><button class="micb off hide" id="bMic" aria-label="Aperte e segure para falar"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="8.5" y="2" width="7" height="12.5" rx="3.5"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 17.5V21M8.5 21h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg></button>
     </div>
     <div class="panel" id="panel">
       <div class="card" id="sheet"><div class="sheet-top"><div class="status" id="pStatus"></div><div class="mini"><div class="die" id="s1">1</div><div class="die" id="s2">1</div></div></div><div class="act" id="pAct"></div>
@@ -609,7 +618,8 @@ function startHost(st){
     const msg={t:'state',s:pub()};for(const c of conns.values())if(c.open)try{c.send(msg)}catch(e){}},3000)}
   $('lConn').textContent='Abrindo a sala…';render(pub());
   peer=new Peer(PREFIX+S.code,OPTS);
-  peer.on('open',()=>{retry=0;$('lConn').textContent='Sala aberta. Deixe esta tela ligada.';broadcast()});
+  peer.on('open',()=>{retry=0;$('lConn').textContent='Sala aberta. Deixe esta tela ligada.';const me=pl(myId);if(me){me.vpid=peer.id;me.mic=!!micStream;me.talk=false}broadcast()});
+  vInit();
   peer.on('connection',c=>{
     c.on('data',m=>{if(m&&m.t==='join'){c.pid=String(m.id).slice(0,20);const old=conns.get(c.pid);conns.set(c.pid,c);if(old&&old!==c)try{old.close()}catch(e){}}
       if(!c.pid||conns.get(c.pid)!==c)return;seen[c.pid]=Date.now();if(m&&m.t!=='ping')hostHandle(m,c.pid)});
@@ -633,11 +643,14 @@ function hostHandle(m,pid){
   if(m.t==='join'){
     const name=String(m.name||'Alguém').slice(0,14);
     if(okFace(m.face))faces[pid]=m.face;
-    if(p){p.name=name;p.on=true}
-    else if(S.phase==='lobby'&&S.players.length<6){const used=S.players.map(q=>q.color);S.players.push({id:pid,name,color:COLORS.find(c=>!used.includes(c)),on:true})}
+    const vpid=String(m.vpid||'').slice(0,64);
+    if(p){p.name=name;p.on=true;p.vpid=vpid;p.mic=!!m.mic;p.talk=false}
+    else if(S.phase==='lobby'&&S.players.length<6){const used=S.players.map(q=>q.color);S.players.push({id:pid,name,color:COLORS.find(c=>!used.includes(c)),on:true,vpid,mic:!!m.mic})}
     broadcast();sendFaces();return;
   }
   if(!p)return;
+  if(m.t==='voice'){p.vpid=String(m.pid||'').slice(0,64);p.mic=!!m.mic;broadcast();return}
+  if(m.t==='talk'){p.talk=!!m.on&&!!p.mic;broadcast();return}
   const g=S.phase==='game';
   if(g&&!p.out){
     const me=cur()&&cur().id===pid;
@@ -811,21 +824,56 @@ function startClient(code,name){
     if(peer.destroyed)return;
     const c=peer.connect(PREFIX+code,{reliable:true});conn=c;lastState=Date.now();let opened=false;
     const to=setTimeout(()=>{if(!opened&&c===conn){try{c.close()}catch(e){}$('lConn').textContent='Demorando… tentando de novo';connect()}},12000);
-    c.on('open',()=>{opened=true;clearTimeout(to);if(c!==conn)return;$('lConn').textContent='';$('gConn').textContent='';c.send({t:'join',id:myId,name,face:myFace})});
+    c.on('open',()=>{opened=true;clearTimeout(to);if(c!==conn)return;$('lConn').textContent='';$('gConn').textContent='';c.send({t:'join',id:myId,name,face:myFace,vpid:peer.id,mic:!!micStream})});
     c.on('data',m=>{if(c!==conn)return;if(m&&m.t==='state'){lastState=Date.now();S=m.s;render(S)}if(m&&m.t==='faces'&&m.f){for(const k in m.f)if(okFace(m.f[k]))faces[k]=m.f[k];if(V)render(V)}});
     c.on('close',()=>{clearTimeout(to);if(c===conn&&opened){toast('Conexão caiu, voltando…');setTimeout(()=>{if(c===conn)connect()},1500)}});
   };
   reconnect=()=>{const old=conn;conn=null;try{old&&old.close()}catch(e){}if(peer.disconnected)try{peer.reconnect()}catch(e){}connect()};
   setInterval(()=>{if(conn&&conn.open)try{conn.send({t:'ping'})}catch(e){}},3000);
   setInterval(()=>{if(conn&&document.visibilityState==='visible'&&Date.now()-lastState>10000){$('gConn').textContent='Reconectando…';$('lConn').textContent='Reconectando…';lastState=Date.now();reconnect()}},2000);
-  peer.on('open',connect);
+  peer.on('open',connect);vInit();
   peer.on('disconnected',()=>{setTimeout(()=>{if(!peer.destroyed)try{peer.reconnect()}catch(e){}},1500)});
   peer.on('error',e=>{
+    if(e.type==='peer-unavailable'&&String(e.message||'').indexOf(PREFIX)<0)return;
     if(e.type==='peer-unavailable'){if(!S)fatal('Sala '+code+' não encontrada. Confira o código com quem criou.');else{$('gConn').textContent='O banco saiu… esperando voltar';setTimeout(connect,3000)}}
     else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error')$('gConn').textContent='Sem internet… tentando de novo';
   });
 }
 function send(m){if(isHost)hostHandle(m,myId);else if(conn&&conn.open)conn.send(m);else toast('Sem conexão com o banco… tentando de novo')}
+
+// ---------- conversa por voz: aperte e segure o microfone ----------
+let micStream=null,micAsk=false,talking=false;const vcalls={},vaud={},vtry={};
+function vInit(){peer.on('call',call=>{const o=V&&V.players.find(p=>p.vpid===call.peer);if(!o||o.id===myId){try{call.close()}catch(e){}return}
+  const old=vcalls[o.id];if(old&&old.call!==call)try{old.call.close()}catch(e){}
+  vcalls[o.id]={call,mine:false,my:!!micStream,at:Date.now()};call.answer(micStream||undefined);vHook(o.id,call)})}
+function vHook(id,call){
+  call.on('stream',st=>{const c=vcalls[id];if(c&&c.call===call)c.got=true;let a=vaud[id];if(!a){a=document.createElement('audio');a.autoplay=true;a.setAttribute('playsinline','');document.body.appendChild(a);vaud[id]=a}a.srcObject=st;a.play().catch(()=>{})});
+  const gone=()=>{if(vcalls[id]&&vcalls[id].call===call)delete vcalls[id]};call.on('close',gone);call.on('error',gone)}
+function vDrop(id){const c=vcalls[id];if(c){delete vcalls[id];try{c.call.close()}catch(e){}}}
+function vSync(){
+  if(!peer||peer.destroyed||!peer.id||!V||V.solo){for(const id in vcalls)vDrop(id);return}
+  for(const id in vcalls)if(!V.players.some(p=>p.id===id))vDrop(id);
+  for(const o of V.players){if(o.id===myId||o.bot)continue;let c=vcalls[o.id];
+    const want=o.on&&o.vpid&&(micStream||o.mic);
+    if(!want||(c&&c.call.peer!==o.vpid)){vDrop(o.id);continue}
+    const init=!!micStream&&(!o.mic||peer.id<o.vpid);
+    if(c&&c.mine&&(c.sig!==(o.mic?1:0)||(!c.got&&Date.now()-c.at>15000))){vDrop(o.id);c=null}
+    if(c&&!c.mine&&c.my!==!!micStream){vDrop(o.id);c=null}
+    if(!c&&init&&Date.now()-(vtry[o.id]||0)>4000){vtry[o.id]=Date.now();const call=peer.call(o.vpid,micStream);if(call){vcalls[o.id]={call,mine:true,sig:o.mic?1:0,at:Date.now()};vHook(o.id,call)}}}}
+setInterval(vSync,3000);
+// o iPhone só toca o som depois de um toque na tela
+addEventListener('pointerdown',()=>{for(const id in vaud)if(vaud[id].paused)vaud[id].play().catch(()=>{})},true);
+async function vGetMic(){if(micStream||micAsk)return;micAsk=true;
+  try{micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});micStream.getAudioTracks().forEach(t=>t.enabled=false);
+    $('bMic').classList.remove('off');send({t:'voice',pid:peer.id,mic:true});for(const id in vcalls)vDrop(id);vSync();toast('Microfone liberado! Agora aperte e segure para falar',3500)}
+  catch(e){toast('Não deu para usar o microfone. Libere o microfone para este site nas configurações do celular.',5000)}
+  micAsk=false}
+function vTalk(on){if(!micStream||talking===on)return;talking=on;micStream.getAudioTracks().forEach(t=>t.enabled=on);$('bMic').classList.toggle('on',on);if(on&&navigator.vibrate)navigator.vibrate(25);send({t:'talk',on})}
+{const b=$('bMic');
+  b.addEventListener('pointerdown',e=>{e.preventDefault();if(!micStream){vGetMic();return}try{b.setPointerCapture(e.pointerId)}catch(x){}vTalk(true)});
+  for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,()=>vTalk(false));
+  b.addEventListener('contextmenu',e=>e.preventDefault());
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')vTalk(false)})}
 
 // ---------- desenho do tabuleiro ----------
 function gpos(i){if(i<=10)return[11,11-i];if(i<=20)return[11-(i-10),1];if(i<=30)return[1,1+(i-20)];return[1+(i-30),11]}
@@ -847,7 +895,7 @@ function buildBoard(){
     const side=corner?'':i<10?' s-b':i<20?' s-l':i<30?' s-t':' s-r';
     if(c.logo)return `<div class="cell t-${c.t} brand${side}" id="c${i}" data-i="${i}" style="grid-row:${r};grid-column:${col};--lbg:${c.logo.bg}" role="button" aria-label="${esc(c.n)}"><div class="ct"><img class="lg" src="${c.logo.src}" alt="${esc(c.n)}"><span class="ob" id="o${i}"></span></div><span class="tk" id="k${i}"></span></div>`;
     return `<div class="cell t-${c.t}${corner?' corner':''}${side}" id="c${i}" data-i="${i}" style="grid-row:${r};grid-column:${col}" role="button" aria-label="${esc(c.n)}">${band}<div class="ct"><b>${esc(c.s)}</b>${ic}${pr}</div><span class="tk" id="k${i}"></span></div>`}).join('')
-    +`<div class="mid"><div class="stripes"><i style="background:#1c3f94"></i><i style="background:#d7263d"></i><i style="background:#fff;outline:1px solid #ddd"></i><i style="background:#111"></i></div><h2>Negócios no Maranhão</h2><div class="dice3"><div class="dwrap" id="w1"><div class="cube" id="d1">${FACES}</div><i class="dsh"></i></div><div class="dwrap" id="w2"><div class="cube" id="d2">${FACES}</div><i class="dsh"></i></div></div><div class="turn" id="mTurn"></div><div class="logs" id="mLog"></div></div><div class="pawns" id="pawns"></div>`;
+    +`<div class="mid"><div class="stripes"><i style="background:#1c3f94"></i><i style="background:#d7263d"></i><i style="background:#fff;outline:1px solid #ddd"></i><i style="background:#111"></i></div><h2>Negócios no Maranhão</h2><div class="dice3"><div class="dwrap" id="w1"><div class="cube" id="d1">${FACES}</div><i class="dsh"></i></div><div class="dwrap" id="w2"><div class="cube" id="d2">${FACES}</div><i class="dsh"></i></div></div><div class="turn" id="mTurn"></div><div class="talk" id="mTalk"></div><div class="logs" id="mLog"></div></div><div class="pawns" id="pawns"></div>`;
 }
 buildBoard();
 // encolhe a letra de cada casa até caber tudo (nome, preço e ícone), sem cortar nada
@@ -940,7 +988,7 @@ function render0(s){
     $('lHost').classList.toggle('hide',!isHost);$('lWait').classList.toggle('hide',isHost);
     $('bStart').disabled=s.players.length<2;$('lNeed').textContent=s.players.length<2?'Precisa de pelo menos 2 jogadores. Mande o link para a família.':s.players.length+' jogadores prontos.';
   }
-  if(s.phase==='game'){const first=$('game').classList.contains('hide');show('game');drawBoard(s);renderMid(s);renderPanel(s);if(dlgI>=0)openDlg(dlgI,true);offerDlg(s);buyDlg(s);
+  if(s.phase==='game'){const first=$('game').classList.contains('hide');show('game');$('bMic').classList.toggle('hide',!!s.solo||!peer);vSync();drawBoard(s);renderMid(s);renderPanel(s);if(dlgI>=0)openDlg(dlgI,true);offerDlg(s);buyDlg(s);
     const tk=s.rid+':'+s.turn;if(first||tk!==lastTurn){const ct=s.players[s.turn];lastTurn=tk;setTimeout(()=>{const me=s.players.find(p=>p.id===myId);const who=first&&me&&!me.out?me:ct;if(who)focusCell(disp[who.id]??who.pos,!first,first)},first?60:500)}
     const fa=s.fxAt||0;if(lastFx===null)lastFx=fa;else if(fa&&fa!==lastFx){lastFx=fa;if((s.now||0)-fa<8000&&s.fx&&s.fx.length)waitShowFx(s)}}
   if(s.phase==='over')renderOver(s);
@@ -954,6 +1002,7 @@ function renderMid(s){
     const ds=['s1','s2'].map($);ds.forEach(d=>d.classList.add('roll'));lastDiceShow=Date.now();let n=0;
     const iv=setInterval(()=>{ds.forEach(d=>d.textContent=1+Math.floor(Math.random()*6));if(++n>26){clearInterval(iv);ds.forEach((d,k)=>{d.classList.remove('roll');d.textContent=V.dice[k]})}},75)}
   if(!$('s1').classList.contains('roll')){$('s1').textContent=s.dice[0];$('s2').textContent=s.dice[1]}
+  $('mTalk').innerHTML=s.players.filter(p=>p.talk&&p.on).map(p=>'🎤 '+esc(p.name)+(p.id===myId?' (você)':'')+' falando').join(' · ');
   $('mTurn').innerHTML=ct?`<span class="dot" style="background:${ct.color}"></span>Vez de ${esc(ct.name)}${ct.id===myId?' (você)':''}`:'';
   if(isMoving())deferUI=true;else renderLog(s);
 }
