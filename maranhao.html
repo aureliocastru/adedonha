@@ -50,6 +50,13 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
 .board{display:grid;grid-template-columns:minmax(0,2.1fr) repeat(9,minmax(0,1fr)) minmax(0,2.1fr);grid-template-rows:minmax(0,2.1fr) repeat(9,minmax(0,1fr)) minmax(0,2.1fr);aspect-ratio:1;width:100%;background:#0d2457;gap:2px;padding:2px;border-radius:16px;position:relative;container-type:inline-size}
 .cell{background:var(--board);position:relative;display:flex;flex-direction:column;align-items:center;overflow:hidden;cursor:pointer;padding:0 1px 2px;text-align:center;border-radius:3px}
 .cell .band{display:flex;justify-content:center;gap:1px;width:100%;height:28%;min-height:8px;flex:none;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+.cell .ct{flex:1;display:flex;flex-direction:column;align-items:center;min-width:0;min-height:0;width:100%;padding:0 1px}
+.cell.s-t{flex-direction:column-reverse}.cell.s-t .band{box-shadow:inset 0 2px 0 rgba(0,0,0,.18)}
+.cell.s-l{flex-direction:row-reverse}.cell.s-r{flex-direction:row}
+.cell.s-l .band,.cell.s-r .band{width:24%;height:100%;min-height:0;min-width:8px;flex-direction:column;align-items:center;justify-content:center}
+.cell.s-l .band{box-shadow:inset 2px 0 0 rgba(0,0,0,.18)}.cell.s-r .band{box-shadow:inset -2px 0 0 rgba(0,0,0,.18)}
+.cell.s-l .band svg,.cell.s-r .band svg{width:78%;height:auto;margin:0}
+.cell.s-l .ct,.cell.s-r .ct{justify-content:center}
 .cell .band svg{height:86%;width:auto;margin-top:4%;filter:drop-shadow(0 1px 1px rgba(0,0,0,.45));animation:pop .4s ease-out both}
 .cell.h1,.cell.h2,.cell.h3,.cell.h4,.cell.h5{z-index:1}
 .cell.own.h1{box-shadow:inset 0 0 0 clamp(3px,.8cqw,5px) var(--own)}
@@ -782,7 +789,8 @@ function buildBoard(){
     const band=c.t==='p'?`<span class="band" id="h${i}" style="background:${G[c.g].c}"></span>`:'';
     const ic=c.t!=='p'?`<span class="ic">${/Aero/.test(c.n)?'✈':/Equatorial/.test(c.n)?'⚡':/CAEMA/.test(c.n)?'≈':/CAS/.test(c.n)?'@':/Rei TV/.test(c.n)?'TV':/Produmar/.test(c.n)?'⚙':ICON[c.t]}</span>`:'';
     const pr=(c.price?`<small>${c.price}</small>`:c.amt?`<small>${c.amt}</small>`:'')+(c.price?`<span class="ob" id="o${i}"></span>`:'');
-    return `<div class="cell t-${c.t}${corner?' corner':''}" id="c${i}" data-i="${i}" style="grid-row:${r};grid-column:${col}" role="button" aria-label="${esc(c.n)}">${band}<b>${esc(c.s)}</b>${ic}${pr}<span class="tk" id="k${i}"></span></div>`}).join('')
+    const side=corner?'':i<10?' s-b':i<20?' s-l':i<30?' s-t':' s-r';
+    return `<div class="cell t-${c.t}${corner?' corner':''}${side}" id="c${i}" data-i="${i}" style="grid-row:${r};grid-column:${col}" role="button" aria-label="${esc(c.n)}">${band}<div class="ct"><b>${esc(c.s)}</b>${ic}${pr}</div><span class="tk" id="k${i}"></span></div>`}).join('')
     +`<div class="mid"><div class="stripes"><i style="background:#1c3f94"></i><i style="background:#d7263d"></i><i style="background:#fff;outline:1px solid #ddd"></i><i style="background:#111"></i></div><h2>Negócios no Maranhão</h2><div class="dice3"><div class="dwrap" id="w1"><div class="cube" id="d1">${FACES}</div><i class="dsh"></i></div><div class="dwrap" id="w2"><div class="cube" id="d2">${FACES}</div><i class="dsh"></i></div></div><div class="turn" id="mTurn"></div><div class="logs" id="mLog"></div></div><div class="pawns" id="pawns"></div>`;
 }
 buildBoard();
