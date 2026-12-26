@@ -353,19 +353,19 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
 const G=[null,{c:'#8d5a3b',h:50},{c:'#5fc4e8',h:50},{c:'#e0479e',h:100},{c:'#f28c28',h:100},{c:'#e03131',h:150},{c:'#f7d038',h:150},{c:'#2f9e44',h:200},{c:'#1c3f94',h:200}];
 const P=(n,s,g,price)=>({t:'p',n,s,g,price,rent:Math.max(2,Math.round(price*0.07))});
 const R=(n,s)=>({t:'r',n,s,price:200});
-const U=(n,s)=>({t:'u',n,s,price:150});
+const U=(n,s,why)=>({t:'u',n,s,why,price:150});
 const T=(n,amt)=>({t:'tax',n,s:n,amt});
 const C=d=>({t:'card',d,n:d==='boi'?'Prefeitura':'Festa Junina',s:d==='boi'?'Prefeitura':'Festa Junina'});
 const B=[
  {t:'go',n:'Partida',s:'Partida'},
  P('Pedreiras','Pedreiras',1,60),C('fj'),P('Coroatá','Coroatá',1,70),T('Imposto de renda',200),
- U('CAS Internet (provedor de internet)','CAS Internet'),P('Chapadinha','Chapa­dinha',2,100),C('boi'),P('Santa Inês','Santa Inês',2,100),P('Pinheiro','Pinheiro',2,120),
+ U('CAS Internet','CAS Internet','conta da internet da CAS Internet'),P('Chapadinha','Chapa­dinha',2,100),C('boi'),P('Santa Inês','Santa Inês',2,100),P('Pinheiro','Pinheiro',2,120),
  {t:'jail',n:'Cadeia (só visitando)',s:'Cadeia'},
- P('Codó','Codó',3,140),U('Equatorial (energia)','Equatorial'),P('Bacabal','Bacabal',3,140),P('Timon','Timon',3,160),
- U('Produmar (aluguel de máquinas pesadas)','Produmar'),P('Caxias','Caxias',4,180),C('fj'),P('Balsas','Balsas',4,180),P('Açailândia','Açailândia',4,200),
+ P('Codó','Codó',3,140),U('Equatorial','Equatorial','conta de luz da Equatorial'),P('Bacabal','Bacabal',3,140),P('Timon','Timon',3,160),
+ U('Produmar','Produmar','aluguel de máquina pesada na Produmar'),P('Caxias','Caxias',4,180),C('fj'),P('Balsas','Balsas',4,180),P('Açailândia','Açailândia',4,200),
  {t:'free',n:'Descanso nos Lençóis',s:'Descanso'},
  P('Carolina','Carolina',5,220),C('boi'),P('Tutóia','Tutóia',5,220),P('Santo Amaro do Maranhão','Santo Amaro',5,240),
- U('Rei TV (TV por assinatura)','Rei TV'),P('Barreirinhas','Barreiri­nhas',6,260),P('Alcântara','Alcântara',6,260),U('CAEMA (água)','CAEMA'),P('Raposa','Raposa',6,280),
+ U('Rei TV','Rei TV','mensalidade da TV por assinatura da Rei TV'),P('Barreirinhas','Barreiri­nhas',6,260),P('Alcântara','Alcântara',6,260),U('CAEMA','CAEMA','conta de água da CAEMA'),P('Raposa','Raposa',6,280),
  {t:'gojail',n:'Vá para a cadeia',s:'Vá para a cadeia'},
  P('Paço do Lumiar','Paço do Lumiar',7,300),P('São José de Ribamar','Ribamar',7,300),C('fj'),P('Imperatriz','Imperatriz',7,320),
  R('Aeroporto de São Luís','Aeroporto'),C('boi'),P('São Mateus do Maranhão','São Mateus',8,350),T('IPVA',100),P('São Luís – Centro Histórico','São Luís',8,400)
@@ -605,7 +605,7 @@ function land(p){
     if(o===p.id)return;
     if(S.mort[i]){log(c.n+' está hipotecada: ninguém paga aluguel');return}
     const ow=pl(o),r=rentOf(S,i,sum);
-    log(p.name+' pagou '+fmt(r)+' de aluguel a '+ow.name+' por '+c.n);fx(p.id,-r,'aluguel de '+c.n,ow.id);fx(ow.id,r,'aluguel de '+c.n,p.id);pay(p,r,ow);return;
+    log(p.name+' pagou '+fmt(r)+(c.why?' a '+ow.name+': '+c.why:' de aluguel a '+ow.name+' por '+c.n));const why=c.why||'aluguel de '+c.n;fx(p.id,-r,why,ow.id);fx(ow.id,r,why,p.id);pay(p,r,ow);return;
   }
   if(c.t==='tax'){log(p.name+' pagou '+fmt(c.amt)+' de '+c.n);fx(p.id,-c.amt,c.n);pay(p,c.amt,null);return}
   if(c.t==='card'){drawCard(p,c.d);return}
