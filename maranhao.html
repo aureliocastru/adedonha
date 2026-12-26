@@ -204,13 +204,15 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
 .badge{position:absolute;top:-6px;right:-6px;background:var(--red);color:#fff;border-radius:999px;min-width:22px;height:22px;font-size:13px;line-height:22px;padding:0 6px;border:2px solid #fff;animation:pulse 1s ease-in-out infinite}
 @keyframes pulse{50%{transform:scale(1.2)}}
 .tela{position:fixed;inset:0;z-index:28;background:#eef2f9;display:flex;flex-direction:column}
-.thd{display:flex;align-items:center;gap:10px;padding:12px 14px;background:var(--bg);color:#fff}.thd h3{flex:1;font-size:24px}
+.thd{display:flex;align-items:center;gap:10px;padding:calc(12px + env(safe-area-inset-top,0)) calc(14px + env(safe-area-inset-right,0)) 12px calc(14px + env(safe-area-inset-left,0));background:var(--bg);color:#fff}.thd h3{flex:1;font-size:24px}
 .thd .sec{background:#fff}
 .tabs{display:flex;gap:6px;padding:8px 10px;background:var(--bg);overflow-x:auto}
 .tabs button{flex:1 0 auto;min-height:40px;padding:6px 12px;font-size:14px;background:rgba(255,255,255,.15);box-shadow:none}
 .tabs button.on{background:#fff;color:var(--ink)}
 .tbd{flex:1;overflow:auto;padding:12px;max-width:720px;width:100%;margin:0 auto}
 .tbd #tHost{flex:none}
+.tbd{padding-bottom:90px}
+.tvolta{position:absolute;left:50%;bottom:calc(14px + env(safe-area-inset-bottom,0));transform:translateX(-50%);z-index:2;min-height:52px;padding:10px 26px;font-size:17px;border-radius:999px;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.35)}
 .grp{--gc:#12306e;background:color-mix(in srgb,var(--gc) 14%,#fff);border:2px solid color-mix(in srgb,var(--gc) 55%,#fff);border-radius:18px;margin-bottom:16px;padding-bottom:10px;overflow:hidden}
 .grp>.gh{display:flex;align-items:center;gap:10px;padding:10px 14px;font-weight:800;background:var(--gc);color:#fff;margin-bottom:10px}.grp.lt>.gh{color:#16213b}
 .grp>.gh i{width:14px;height:22px;border-radius:4px;flex:none;border:2px solid #fff}.grp>.gh span{flex:1;font-size:17px}.grp>.gh small{font-weight:800;opacity:.9}
@@ -423,6 +425,7 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
 <div class="tela hide" id="ovT"><div class="thd"><h3>Minhas terras</h3><button class="sec sm" id="tClose">Fechar</button></div>
   <div class="tabs" role="tablist"><button data-tab="mine" class="on">Minhas terras</button><button data-tab="troca">Trocar</button><button data-tab="neg">Comprar de outros</button><button data-tab="jog">Jogadores</button></div>
   <div class="tbd" id="tBd"></div>
+  <button class="tvolta" id="tBack">← Voltar ao tabuleiro</button>
   <div class="tbd hide" id="tHost"><div class="card"><h3>Banco</h3><div class="act"><button class="sec sm" id="bSkip">Pular a vez de quem está offline</button><button class="sec sm" id="bEnd">Encerrar partida (ganha o mais rico)</button></div></div></div>
 </div>
 <div class="ov hide" id="ovHelp"><div class="dlg"><div class="hd"><h3>Jogar sem a barra do navegador</h3></div><div class="bd">
@@ -991,7 +994,7 @@ function renderPanel(s){
 $('pAct').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.dataset.a==='deed'){buyShown='';buyDlg(V);return}send({t:b.dataset.a})});
 let tTab='mine',tradeTo='';
 $('bTerras').onclick=()=>{$('ovT').classList.remove('hide');renderTerras(V,true)};
-$('tClose').onclick=()=>$('ovT').classList.add('hide');
+$('tClose').onclick=$('tBack').onclick=()=>$('ovT').classList.add('hide');
 $('ovT').querySelector('.tabs').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(!b)return;tTab=b.dataset.tab;$('ovT').querySelectorAll('.tabs button').forEach(x=>x.classList.toggle('on',x===b));renderTerras(V,true)});
 function renderTerras(s,force){
   if(!s||s.phase!=='game')return;const box=$('tBd');const f=document.activeElement;
