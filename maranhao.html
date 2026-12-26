@@ -397,16 +397,23 @@ const DECK={
   {x:'Hora de assinar a TV: vá até a Rei TV',k:'move',to:25},
   {x:'Visite São Mateus do Maranhão',k:'move',to:37},
   {x:'Vá ver os Lençóis em Barreirinhas',k:'move',to:26},
-  {x:'Multa por excesso de velocidade na BR-135: pague R$ 15',k:'money',v:-15},
-  {x:'Seu boi ganhou o concurso do São João: receba R$ 150',k:'money',v:150},
+  {x:'A Prefeitura devolveu o IPTU pago a mais: receba R$ 150',k:'money',v:150},
   {x:'Volte 3 casas',k:'back'},
   {x:'Vá direto para a cadeia, sem passar pela Partida',k:'jail'},
   {x:'Habeas corpus: guarde para sair da cadeia de graça',k:'free'},
-  {x:'Reforma geral: pague R$ 25 por casa e R$ 100 por hotel',k:'repair',h:25,ho:100},
-  {x:'Você bancou o arraial: pague R$ 50 a cada jogador',k:'each',v:-50},
+  {x:'O fiscal viu sua obra sem alvará: pague R$ 25 por casa e R$ 100 por hotel',k:'repair',h:25,ho:100},
+  {x:'Você foi eleito vereador e bancou a festa: pague R$ 50 a cada jogador',k:'each',v:-50},
   {x:'Voo marcado: vá até o Aeroporto de São Luís',k:'move',to:35},
   {x:'Precisou de uma retroescavadeira: vá até a Produmar',k:'move',to:15},
-  {x:'Vendeu artesanato de buriti: receba R$ 50',k:'money',v:50}
+  {x:'Vendeu artesanato de buriti na feira: receba R$ 50',k:'money',v:50},
+  {k:'taxr'},
+  {k:'taxr'},
+  {k:'taxr'},
+  {k:'taxr'},
+  {k:'taxr'},
+  {k:'taxr'},
+  {k:'taxr'}
+
  ],
  fj:[
   {x:'Ganhou o concurso de quadrilha: receba R$ 100',k:'money',v:100},
@@ -425,6 +432,18 @@ const DECK={
   {x:'Comprou fogos para o São João: pague R$ 30',k:'money',v:-30}
  ]
 };
+const TAXAS=[
+ ['Imposto sobre o Sol: o calor agora é cobrado!',50],['Taxa da brisa do mar: chegou a hora de pagar!',30],['IPTU da rede de dormir na varanda',40],
+ ['Multa do paredão de som alto no domingo',60],['Multa por estacionar o jumento na praça',25],['Imposto sobre a chuva de janeiro',35],
+ ['Taxa da buzina no trânsito',20],['Imposto sobre o cheiro de peixe frito da vizinha',15],['Imposto sobre os 40 graus da tarde',45],
+ ['Taxa da sombra do pé de manga',25],['Multa por pendurar roupa no muro da rua',20],['Multa por soltar pipa perto do fio',30],
+ ['Imposto sobre o grito de gol do Sampaio',35],['Multa por fofoca na calçada depois das 22h',25],['IPTU do galinheiro no quintal',40],
+ ['Taxa do forró depois da meia-noite',50],['Multa pelo cachorro que late de madrugada',30],['Imposto sobre a vista da praia',70],
+ ['Taxa da cadeira de balanço na calçada',20],['Imposto do churrasco de domingo',45],['Multa por cochilar na fila da Prefeitura',15],
+ ['Taxa do cafezinho da repartição',10],['Imposto sobre o tapioqueiro preferido',25],['Multa por buzinar para o carro do ovo',20],
+ ['Taxa de licença para o bumba-meu-boi no quintal',55],['Imposto sobre o ventilador ligado no máximo',30],['Multa por falar mal do juiz no rádio',35],
+ ['Taxa do quebra-mola que você pediu',40],['Imposto sobre a rede social da sogra',25],['Taxa extra do São João: a quadrilha cobrou!',60]
+];
 const COLORS=['#d7263d','#1c7ed6','#2f9e44','#f59f00','#7048e8','#0c8599'];
 const PREFIX='negocios-maranhao-v1-';
 const OPTS={debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}};
@@ -631,7 +650,8 @@ function land(p){
 }
 function drawCard(p,d){
   if(!S.decks[d]||!S.decks[d].length)S.decks[d]=shuffle(DECK[d].length);
-  const cd=DECK[d][S.decks[d].shift()];
+  let cd=DECK[d][S.decks[d].shift()];
+  if(cd.k==='taxr'){const t=TAXAS[Math.floor(Math.random()*TAXAS.length)];cd={x:t[0]+(/[!.?]$/.test(t[0])?' Pague ':': pague ')+fmt(t[1])+'.',k:'money',v:-t[1]}}
   S.card={d,x:cd.x,who:p.name,pid:p.id,from:p.pos,at:Date.now()};log(p.name+' tirou '+(d==='boi'?'Prefeitura':'Festa Junina')+': '+cd.x);
   if(cd.k==='money'){fx(p.id,cd.v,'carta '+(d==='boi'?'Prefeitura':'Festa Junina'));if(cd.v>0)p.money+=cd.v;else pay(p,-cd.v,null)}
   else if(cd.k==='go'){moveTo(p,0)}
