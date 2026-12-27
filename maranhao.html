@@ -358,9 +358,9 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
 .micb .cd{position:absolute;top:-8px;right:-8px;min-width:26px;height:26px;border-radius:999px;background:var(--gold);color:var(--ink);font:800 15px/26px "Baloo 2",sans-serif;border:2px solid #fff;pointer-events:none}
 .micb .cd:empty{display:none}
 .chatb svg{width:28px;height:28px}.chatb .badge{top:-8px;right:-8px}
-.chat{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0));max-width:520px;margin:0 auto;max-height:62vh;display:flex;flex-direction:column;background:#fff;color:var(--ink);border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.55);z-index:60;overflow:hidden}
+.chat{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0));max-width:520px;margin:0 auto;max-height:48vh;display:flex;flex-direction:column;background:#fff;color:var(--ink);border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.55);z-index:60;overflow:hidden}
 .chat .chd{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #e3e7ef;font-size:17px}
-.chat .cl{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-height:120px}
+.chat .cl{flex:1;overflow-y:auto;padding:8px 12px;display:flex;flex-direction:column;gap:5px;min-height:60px}
 .chat .cm{max-width:82%;padding:7px 11px;border-radius:14px;background:#eef1f7;font-size:15px;line-height:1.3;word-wrap:break-word;align-self:flex-start}
 .chat .cm b{display:block;font-size:12px;color:var(--pc,#555)}
 .chat .cm.me{align-self:flex-end;background:#1c3f94;color:#fff}.chat .cm.me b{display:none}
@@ -439,6 +439,49 @@ body.dark .toast{background:#e8edf7;color:#0a0f1e}
 .tut .tbt{display:flex;gap:8px}.tut .tbt button{flex:1;min-height:44px}
 .tut .skip{background:transparent;color:var(--soft);box-shadow:none;min-height:36px;margin-top:4px;width:100%;font-size:14px}
 body.dark .tut{background:#182033}body.dark .tut h3{color:#cfe0ff}body.dark .tut .tdots i{background:#3a4560}
+
+/* ---------- animações de fim: falência e vitória ---------- */
+.fim{position:fixed;inset:0;z-index:80;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:hidden;text-align:center;padding:20px;color:#fff;font-family:"Baloo 2",sans-serif}
+.fim.lose{background:radial-gradient(circle at 50% 40%,#3a3f4d,#121520 75%)}
+.fim.win{background:radial-gradient(circle at 50% 40%,#2a63d6,#0d1f5c 75%)}
+.fim .stage{position:relative;width:min(70vw,300px);height:min(70vw,300px);flex:none}
+.fim .hero{position:absolute;left:50%;bottom:6%;width:46%;transform:translateX(-50%);transform-origin:50% 100%}
+.fim .hero svg{width:100%;height:auto;display:block;filter:drop-shadow(0 8px 10px rgba(0,0,0,.5))}
+.fim h1{margin:6px 0 0;font-size:clamp(34px,11vw,64px);line-height:1;letter-spacing:1px;text-shadow:0 4px 0 rgba(0,0,0,.35)}
+.fim p.fr{margin:8px 0 0;font:800 clamp(16px,4.6vw,22px)/1.25 Nunito,sans-serif;max-width:520px;opacity:0;animation:fimin .5s 2.2s both}
+.fim p.fs{margin:6px 0 0;font:600 15px/1.3 Nunito,sans-serif;opacity:0;animation:fimin .5s 2.6s both;color:#cfd8ee}
+.fim button{margin-top:18px;min-width:200px;opacity:0;animation:fimin .5s 3s both}
+@keyframes fimin{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+/* falência: tremedeira, bolsos vazios, mariposa, moedas indo embora, carimbo */
+.lose .hero{animation:tremer .09s linear 0s 12,murchar 1.2s 1.1s ease-in forwards}
+@keyframes tremer{25%{transform:translateX(calc(-50% - 5px)) rotate(-3deg)}75%{transform:translateX(calc(-50% + 5px)) rotate(3deg)}}
+@keyframes murchar{to{transform:translateX(-50%) scale(.82,.7) rotate(-8deg);filter:grayscale(1)}}
+.lose .bolso{position:absolute;bottom:14%;font-size:clamp(30px,10vw,46px);opacity:0;animation:bolso .4s 1.2s both}
+.lose .bolso.e{left:12%}.lose .bolso.d{right:12%;animation-delay:1.35s}
+@keyframes bolso{from{opacity:0;transform:scale(.2) rotate(-40deg)}to{opacity:1;transform:none}}
+.lose .mosca{position:absolute;left:46%;bottom:30%;font-size:clamp(26px,8vw,40px);opacity:0;animation:mosca 3.2s 1.5s ease-in-out forwards}
+@keyframes mosca{0%{opacity:0;transform:translate(0,0) scale(.3)}10%{opacity:1}30%{transform:translate(-60px,-80px) rotate(-20deg)}55%{transform:translate(50px,-150px) rotate(25deg)}80%{transform:translate(-30px,-230px)}100%{opacity:0;transform:translate(40px,-330px) scale(.6)}}
+.lose .moeda{position:absolute;left:50%;top:40%;font-size:clamp(20px,6vw,30px);animation:fugir 1.3s ease-in both}
+@keyframes fugir{0%{transform:translate(-50%,0) scale(1);opacity:1}100%{transform:translate(var(--dx),var(--dy)) rotate(var(--r)) scale(.5);opacity:0}}
+.lose .teia{position:absolute;top:-6%;right:-4%;font-size:clamp(40px,14vw,70px);opacity:0;animation:fimin .6s 1.9s both}
+.lose h1{color:#ff5a6e;transform:rotate(-8deg);animation:carimbo .45s 1.7s cubic-bezier(.3,1.6,.5,1) both}
+@keyframes carimbo{0%{opacity:0;transform:rotate(-8deg) scale(4)}100%{opacity:1;transform:rotate(-8deg) scale(1)}}
+.lose .chuva{position:absolute;top:-30px;font-size:22px;opacity:.7;animation:pingo 1.1s linear infinite}
+@keyframes pingo{to{transform:translateY(110vh)}}
+/* vitória: pulo, coroa caindo, confete e chuva de dinheiro */
+.win .hero{animation:pulo .55s ease-in-out .2s 5 alternate}
+@keyframes pulo{from{transform:translateX(-50%) translateY(0) scale(1,1)}to{transform:translateX(-50%) translateY(-18%) scale(.96,1.05)}}
+.win .coroa{position:absolute;left:50%;top:10%;font-size:clamp(46px,15vw,76px);transform:translateX(-50%);animation:coroa 1s .9s cubic-bezier(.3,1.5,.5,1) both;z-index:2}
+@keyframes coroa{0%{transform:translate(-50%,-120vh) rotate(-200deg)}100%{transform:translate(-50%,0) rotate(-8deg)}}
+.win .oculos{position:absolute;left:50%;top:37%;font-size:clamp(34px,11vw,56px);transform:translateX(-50%);animation:oculos .6s 1.8s ease-out both;z-index:2}
+@keyframes oculos{0%{opacity:0;transform:translate(-50%,-160px)}100%{opacity:1;transform:translate(-50%,0)}}
+.win h1{color:#ffd43b;animation:carimbo .5s 1.4s cubic-bezier(.3,1.6,.5,1) both;transform:rotate(-4deg)}
+.win .conf{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:conf linear infinite}
+@keyframes conf{0%{transform:translateY(0) rotate(0)}100%{transform:translateY(112vh) rotate(720deg)}}
+.win .nota{position:absolute;top:-40px;font-size:26px;animation:nota linear infinite}
+@keyframes nota{0%{transform:translateY(0) rotate(-20deg)}50%{transform:translateY(55vh) rotate(25deg) translateX(20px)}100%{transform:translateY(112vh) rotate(-15deg)}}
+.win .brilho{position:absolute;inset:-40%;background:repeating-conic-gradient(from 0deg,rgba(255,255,255,.10) 0 10deg,transparent 10deg 20deg);animation:girar 12s linear infinite;pointer-events:none}
+@keyframes girar{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -472,7 +515,7 @@ body.dark .tut{background:#182033}body.dark .tut h3{color:#cfe0ff}body.dark .tut
     <button id="bSolo" class="gold" style="width:100%;margin-top:10px">Jogar contra a máquina</button></div>
   <div class="card"><div class="row"><button class="sec temab" data-tema>🌙 Tema escuro</button><button class="sec" data-tut>📖 Como jogar</button></div></div>
   <div class="card"><h3 style="font-size:20px;margin-bottom:6px">Como joga</h3>
-  <p class="muted" style="margin:0">Cada um começa com R$ 1.500 de mentira. Na sua vez, jogue os dados e ande. Caiu numa cidade sem dono, pode comprar. Caiu na de outro, paga aluguel. Com todas as cidades de uma cor, construa casas e hotel para o aluguel subir. Passou pela Partida, ganha R$ 200. Quem fica sem dinheiro vai à falência; ganha o último que sobrar.</p></div>
+  <p class="muted" style="margin:0">Cada um começa com R$ 1.500 de mentira. Na sua vez, jogue os dados e ande. Caiu numa cidade sem dono, pode comprar. Caiu na de outro, paga aluguel (quem está preso não recebe). Na cadeia: tire dupla, espere 3 rodadas (sai de graça) ou pague R$ 100 para sair na hora. Com todas as cidades de uma cor, construa casas e hotel para o aluguel subir. Passou pela Partida, ganha R$ 200. Quem fica sem dinheiro vai à falência; ganha o último que sobrar.</p></div>
 </section>
 
 <section id="lobby" class="hide narrow">
@@ -562,6 +605,7 @@ const B=[
  R('Aeroporto de São Luís','Aeroporto'),C('boi'),P('São Mateus do Maranhão','São Mateus',8,350),T('IPVA',100),P('São Luís – Centro Histórico','São Luís',8,400)
 ];
 const MULT=[5,15,40,50,60];
+const JAILFEE=100;
 const WHY={
  'Pedreiras':'pernoite numa pousada em Pedreiras','Coroatá':'almoço caprichado em Coroatá','Chapadinha':'hospedagem em Chapadinha',
  'Santa Inês':'compras no comércio de Santa Inês','Pinheiro':'passeio pela Baixada em Pinheiro','Codó':'estadia em Codó',
@@ -804,7 +848,7 @@ function hostHandle(m,pid){
     if(me&&m.t==='buy'&&S.pending&&S.pending.k==='buy'){const i=S.pending.i,c=B[i];if(p.money>=c.price&&!S.owner[i]){p.money-=c.price;S.owner[i]=pid;log(p.name+' comprou '+c.n+' por '+fmt(c.price));fxStart(p);S.fxMove=0;fx(pid,-c.price,'comprou '+c.n)}S.pending=null;return done()}
     if(me&&m.t==='nobuy'&&S.pending){log(p.name+' não comprou '+B[S.pending.i].n);S.pending=null;return done()}
     if(me&&m.t==='end'&&S.rolled&&!S.pending){nextTurn();return done()}
-    if(me&&m.t==='payjail'&&p.jail&&!S.rolled&&p.money>=50){p.money-=50;p.jail=0;log(p.name+' pagou R$ 50 e saiu da cadeia');fxStart(p);fx(pid,-50,'para sair da cadeia');return done()}
+    if(me&&m.t==='payjail'&&p.jail&&!S.rolled&&p.money>=JAILFEE){p.money-=JAILFEE;p.jail=0;log(p.name+' pagou R$ 100 e saiu da cadeia');fxStart(p);fx(pid,-JAILFEE,'para sair da cadeia');return done()}
     if(me&&m.t==='usecard'&&p.jail&&!S.rolled&&p.jailCards>0){p.jailCards--;p.jail=0;log(p.name+' usou o habeas corpus e saiu da cadeia');return done()}
     const i=+m.i;const c=B[i];
     if(m.t==='build'&&c&&c.t==='p'&&S.owner[i]===pid&&ownsGroup(S,pid,c.g)){
@@ -886,7 +930,7 @@ function roll(p){
   if(p.jail){
     if(dbl){p.jail=0;log(p.name+' tirou dupla e saiu da cadeia');step(p,a+b);S.rolled=true;return}
     p.jail++;
-    if(p.jail>3){p.jail=0;log(p.name+' não tirou dupla pela 3ª vez: pagou R$ 50 e saiu');if(!pay(p,50,null))return;step(p,a+b);S.rolled=true;return}
+    if(p.jail>3){p.jail=0;log(p.name+' cumpriu a pena: saiu da cadeia de graça');step(p,a+b);S.rolled=true;return}
     log(p.name+' tirou '+a+' e '+b+' e continua preso');fx(p.id,0,'continua preso');S.rolled=true;return;
   }
   if(dbl){S.doubles++;if(S.doubles>=3){log(p.name+' tirou 3 duplas seguidas e foi para a cadeia');goJail(p);return}}
@@ -908,6 +952,7 @@ function land(p){
     if(o===p.id)return;
     if(S.mort[i]){log(c.n+' está hipotecada: ninguém paga aluguel');return}
     const ow=pl(o),r=rentOf(S,i,sum);
+    if(ow.jail){log(ow.name+' está preso e não recebe aluguel de '+c.n);fx(p.id,0,ow.name+' está preso: não paga aluguel');return}
     const why=whyOf(c);log(p.name+' pagou '+fmt(r)+' a '+ow.name+' — '+why);fx(p.id,-r,why,ow.id);fx(ow.id,r,why,p.id);pay(p,r,ow);return;
   }
   if(c.t==='tax'){log(p.name+' pagou '+fmt(c.amt)+' de '+c.n);fx(p.id,-c.amt,c.n);pay(p,c.amt,null);return}
@@ -927,7 +972,7 @@ function drawCard(p,d){
   else if(cd.k==='jail'){goJail(p)}
   else if(cd.k==='free'){p.jailCards=(p.jailCards||0)+1}
   else if(cd.k==='repair'){let v=0;B.forEach((c,i)=>{if(S.owner[i]===p.id){const h=S.houses[i]||0;v+=h===5?cd.ho:h*cd.h}});if(v){log(p.name+' pagou '+fmt(v)+' de reforma');fx(p.id,-v,'reforma das casas');pay(p,v,null)}}
-  else if(cd.k==='each'){for(const o of S.players)if(o.id!==p.id&&!o.out){if(cd.v<0){fx(p.id,cd.v,'carta: pagou a cada jogador',o.id);fx(o.id,-cd.v,'carta de '+p.name,p.id);if(!pay(p,-cd.v,o))break}else{fx(o.id,-cd.v,'aniversário de '+p.name,p.id);fx(p.id,cd.v,'aniversário',o.id);pay(o,cd.v,p)}}}
+  else if(cd.k==='each'){for(const o of S.players)if(o.id!==p.id&&!o.out){if(cd.v<0&&o.jail){log(o.name+' está preso e não recebe');continue}if(cd.v<0){fx(p.id,cd.v,'carta: pagou a cada jogador',o.id);fx(o.id,-cd.v,'carta de '+p.name,p.id);if(!pay(p,-cd.v,o))break}else{if(p.jail){log(p.name+' está preso e não recebe de '+o.name);continue}fx(o.id,-cd.v,'aniversário de '+p.name,p.id);fx(p.id,cd.v,'aniversário',o.id);pay(o,cd.v,p)}}}
 }
 function pay(p,amt,to){
   if(amt<=0)return true;
@@ -1177,6 +1222,7 @@ function render0(s){
   if(s.phase==='game'){const first=$('game').classList.contains('hide');show('game');tutAuto();$('bMic').classList.toggle('hide',!!s.solo||!peer);$('bChat').classList.toggle('hide',!!s.solo);renderChat(s);vSync();drawBoard(s);renderMid(s);renderPanel(s);if(dlgI>=0)openDlg(dlgI,true);offerDlg(s);buyDlg(s);
     const tk=s.rid+':'+s.turn;if(first||tk!==lastTurn){const ct=s.players[s.turn];lastTurn=tk;setTimeout(()=>{const me=s.players.find(p=>p.id===myId);const who=first&&me&&!me.out?me:ct;if(who)focusCell(disp[who.id]??who.pos,!first,first)},first?60:500)}
     const fa=s.fxAt||0;if(lastFx===null)lastFx=fa;else if(fa&&fa!==lastFx){lastFx=fa;if((s.now||0)-fa<8000&&s.fx&&s.fx.length)waitShowFx(s)}}
+  fimCheck(s);
   if(s.phase==='over')renderOver(s);
   if(s.phase==='game'){const at=s.card?s.card.at:0;if(lastCard===null)lastCard=at;else if(at&&at!==lastCard){lastCard=at;if((s.now||0)-at<8000)cardWhenArrived(s.card)}}
 }
@@ -1215,7 +1261,7 @@ function renderPanel(s){
   else if(mine){
     if(s.pending&&s.pending.k==='buy'){const c=B[s.pending.i];a+=`<div class="row" style="gap:8px"><button class="green big" data-a="buy" style="flex:2 1 160px">Comprar ${esc(c.s)} · ${fmt(c.price)}</button><button class="sec" data-a="nobuy" style="flex:1 1 100px">Não comprar</button></div><button class="sec sm" data-a="deed">Ver a escritura de ${esc(c.s)}</button>`}
     else if(!s.rolled){
-      if(me.jail){a+=`<p class="muted" style="margin:0">Você está na cadeia (tentativa ${me.jail} de 3).</p><button class="gold big" data-a="roll">Tentar tirar dupla</button><button class="sec" data-a="payjail" ${me.money<50?'disabled':''}>Pagar R$ 50 e sair</button>${me.jailCards?'<button class="sec" data-a="usecard">Usar habeas corpus</button>':''}`}
+      if(me.jail){a+=`<p class="muted" style="margin:0">Você está na cadeia (tentativa ${me.jail} de 3). Se não tirar dupla na 3ª, sai de graça.</p><button class="gold big" data-a="roll">Tentar tirar dupla</button><button class="sec" data-a="payjail" ${me.money<JAILFEE?'disabled':''}>Pagar R$ 100 e sair</button>${me.jailCards?'<button class="sec" data-a="usecard">Usar habeas corpus</button>':''}`}
       else a+=`<button class="red big" data-a="roll">Jogar os dados</button>`;
     } else a+=`<button class="big" data-a="end">Passar a vez</button>`;
   } else if(me&&!me.out)a+=`<p class="muted" style="margin:0">Enquanto espera, toque numa casa do tabuleiro para ver, construir ou fazer proposta.</p>`;
@@ -1248,7 +1294,7 @@ function renderChat(s){const ch=s.chat||[],open=!$('ovChat').classList.contains(
   chatLast=Math.max(chatLast,top);if(open)chatSeen=top;
   const un=ch.filter(m=>m.at>chatSeen&&m.id!==myId).length;$('cBadge').textContent=un;$('cBadge').classList.toggle('hide',!un);
   if(open){const l=$('cList'),end=l.scrollHeight-l.scrollTop-l.clientHeight<40;
-    l.innerHTML=ch.length?ch.map(m=>`<div class="cm${m.id===myId?' me':''}" style="--pc:${esc(m.c||'#555')}"><b>${esc(m.n)}</b>${esc(m.x)}</div>`).join(''):'<div class="cvazio">Ninguém escreveu ainda. Mande um oi!</div>';
+    l.innerHTML=ch.length?ch.slice(-6).map(m=>`<div class="cm${m.id===myId?' me':''}" style="--pc:${esc(m.c||'#555')}"><b>${esc(m.n)}</b>${esc(m.x)}</div>`).join(''):'<div class="cvazio">Ninguém escreveu ainda. Mande um oi!</div>';
     if(end||l.dataset.n!==String(ch.length))l.scrollTop=l.scrollHeight;l.dataset.n=ch.length}}
 $('bChat').onclick=()=>{$('ovChat').classList.remove('hide');$('cList').dataset.n='';if(V)renderChat(V);setTimeout(()=>$('cIn').focus(),50)};
 $('cClose').onclick=()=>$('ovChat').classList.add('hide');
@@ -1434,7 +1480,7 @@ function openDlg(i,refresh){
   let h='';
   $('dHd').classList.toggle('hide',!!c.price);
   if(c.price)h+=deedHTML(i,s);
-  else h+=`<p style="margin:0">${({go:'Toda vez que passar por aqui, receba R$ 200.',jail:'Quem só está passando, está visitando. Quem foi preso tenta tirar dupla, paga R$ 50 ou usa um habeas corpus.',free:'Descanso: nada acontece aqui.',gojail:'Caiu aqui, vai direto para a cadeia.',tax:'Pague '+fmt(c.amt)+' ao banco.',card:'Tire uma carta e faça o que ela manda.'})[c.t]}</p>`;
+  else h+=`<p style="margin:0">${({go:'Toda vez que passar por aqui, receba R$ 200.',jail:'Quem só está passando, está visitando. Quem foi preso tenta tirar dupla, paga R$ 100 para sair na hora ou usa um habeas corpus. Depois de 3 tentativas sai de graça. Enquanto está preso, não recebe aluguel.',free:'Descanso: nada acontece aqui.',gojail:'Caiu aqui, vai direto para a cadeia.',tax:'Pague '+fmt(c.amt)+' ao banco.',card:'Tire uma carta e faça o que ela manda.'})[c.t]}</p>`;
   if(c.price){
     h+=`<p style="margin:0;font-weight:800">${op?`Dono: <span class="dot" style="display:inline-block;background:${op.color};vertical-align:middle"></span> ${esc(op.name)}${s.mort[i]?' · hipotecada':''}`:'Sem dono'}</p>`;
     const playing=me&&!me.out;const hasH=c.t==='p'&&groupOf(c.g).some(j=>s.houses[j]>0);
@@ -1500,6 +1546,37 @@ function hideCard(){clearTimeout(showCard.t);$('ovCard').classList.add('hide');c
 $('ovCard').onclick=hideCard;
 $('ovFx').onclick=()=>$('ovFx').classList.add('hide');
 
+// ---------- animações de fim (engraçadas): falência para quem quebrou, vitória para quem ganhou ----------
+const FRASES_PERDE=['Agora é vender geladinho na Praia do Calhau','O banco levou até a rede de dormir','Vai ter que pedir fiado na quitanda da esquina','Bora passar o chapéu no bumba-meu-boi','Até o cofrinho de porquinho pediu falência','Sobrou só o troco do ônibus… e é de mentira','Seu gerente mudou de nome e de cidade','Pelo menos o juçara da geladeira ainda é seu'];
+const FRASES_GANHA=['Já pode comprar a Ponte do São Francisco','Agora paga o Guaraná Jesus pra todo mundo','Dono de metade da Ilha do Amor','O Maranhão inteiro tá te devendo aluguel','Pode tirar o paletó do armário: virou barão','Até o boi do bumba agora é seu'];
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+let fimShown={};
+function fimSom(win){try{const C=window.AudioContext||window.webkitAudioContext;const c=actx||new C();if(c.state!=='running')c.resume();const t0=c.currentTime+.05;
+  const nota=(f,t,d,tipo,f2)=>{const o=c.createOscillator(),g=c.createGain();o.type=tipo;o.frequency.setValueAtTime(f,t0+t);if(f2)o.frequency.exponentialRampToValueAtTime(f2,t0+t+d);g.gain.setValueAtTime(.0001,t0+t);g.gain.exponentialRampToValueAtTime(.25,t0+t+.03);g.gain.exponentialRampToValueAtTime(.0001,t0+t+d);o.connect(g);g.connect(vout||c.destination);o.start(t0+t);o.stop(t0+t+d+.05)};
+  if(win){[[523,0],[659,.15],[784,.3],[1047,.45],[784,.7],[1047,.85]].forEach(([f,t])=>nota(f,t,.25,'square'));nota(1047,1.05,.8,'triangle')}
+  else{nota(392,0,.45,'sawtooth',370);nota(370,.5,.45,'sawtooth',349);nota(349,1,.45,'sawtooth',330);nota(330,1.5,1.2,'sawtooth',220)}}catch(e){}}
+function fimAnim(tipo,s,txt){const me=s.players.find(p=>p.id===myId);if(!me)return;
+  document.querySelectorAll('.fim').forEach(e=>e.remove());
+  const win=tipo==='win',d=document.createElement('div');d.className='fim '+(win?'win':'lose');
+  const heroSVG=(faces[me.id]?faceSVG(me.color,faces[me.id],'fim'+me.id.replace(/[^a-z0-9]/gi,'')):pawnSVG(me.color)).replace(/(id="|url\(#)(p[bh])/g,'$1fim$2');
+  let extra='';
+  if(win){extra+='<div class="brilho"></div>';const cs=['#ffd43b','#ff6b6b','#51cf66','#339af0','#f783ac','#fff'];
+    for(let i=0;i<40;i++)extra+=`<i class="conf" style="left:${Math.random()*100}%;background:${pick(cs)};animation-duration:${2.2+Math.random()*2.5}s;animation-delay:${Math.random()*2}s"></i>`;
+    for(let i=0;i<14;i++)extra+=`<span class="nota" style="left:${Math.random()*95}%;animation-duration:${3+Math.random()*2.5}s;animation-delay:${.8+Math.random()*3}s">${pick(['💵','💸','💰','🪙'])}</span>`}
+  else for(let i=0;i<18;i++)extra+=`<span class="chuva" style="left:${Math.random()*100}%;animation-delay:${2+Math.random()*1.2}s;animation-duration:${.8+Math.random()*.6}s">💧</span>`;
+  let palco=`<div class="hero">${heroSVG}</div>`;
+  if(win)palco+='<div class="coroa">👑</div><div class="oculos">🕶️</div>';
+  else{palco+='<div class="bolso e">👖</div><div class="bolso d">👛</div><div class="mosca">🦋</div><div class="teia">🕸️</div>';
+    for(let i=0;i<9;i++){const a=Math.random()*Math.PI*2,r=140+Math.random()*120;palco+=`<span class="moeda" style="--dx:calc(-50% + ${Math.cos(a)*r}px);--dy:${Math.sin(a)*r-60}px;--r:${Math.random()*720-360}deg;animation-delay:${.2+i*.09}s">🪙</span>`}}
+  d.innerHTML=extra+`<div class="stage">${palco}</div><h1>${win?'VENCEU!':'FALIU!'}</h1><p class="fr">${esc(pick(win?FRASES_GANHA:FRASES_PERDE))}</p><p class="fs">${esc(txt||'')}</p><button class="gold big">${win?'Recolher a fortuna':(s.phase==='over'?'Ver o resultado':'Assistir o resto do jogo')}</button>`;
+  d.querySelector('button').onclick=()=>d.remove();document.body.appendChild(d);fimSom(win);if(navigator.vibrate)try{navigator.vibrate(win?[60,40,60,40,200]:[300,100,300])}catch(e){}}
+function fimCheck(s){if(!s||!s.rid||s.solo&&!s.players.some(p=>p.id===myId))return;const me=s.players.find(p=>p.id===myId);if(!me)return;
+  const k=s.rid;fimShown[k]=fimShown[k]||{};const f=fimShown[k];
+  if(f.first===undefined){f.first=true;f.out=me.out;f.over=s.phase==='over';return}
+  if(s.phase==='over'&&!f.over){f.over=true;f.out=me.out;const w=s.players.find(p=>p.id===s.winner);
+    if(s.winner===myId)fimAnim('win',s,'Você é o novo barão do Maranhão!');else fimAnim('lose',s,w?w.name+' ficou com tudo!':'Fim de jogo');return}
+  if(me.out&&!f.out&&s.phase==='game'){f.out=true;setTimeout(()=>fimAnim('lose',s,me.left?'Você saiu da partida':'Você quebrou! Mas pode ficar assistindo'),1800)}
+  f.out=me.out}
 function renderOver(s){
   show('over');closeDlg();
   const r=s.players.slice().sort((a,b)=>(a.out-b.out)||(worth(s,b)-worth(s,a)));const w=s.players.find(p=>p.id===s.winner);
