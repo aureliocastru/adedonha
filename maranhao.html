@@ -484,7 +484,7 @@ body.dark .tut{background:#182033}body.dark .tut h3{color:#cfe0ff}body.dark .tut
     </div>
     <div class="panel" id="panel">
       <div class="card" id="sheet"><div class="sheet-top"><div class="status" id="pStatus"></div><div class="mini"><div class="die" id="s1">1</div><div class="die" id="s2">1</div></div></div><div class="act" id="pAct"></div>
-        <div class="mbar"><div class="saldo"><small>Seu saldo</small><div><b id="pMoney2"></b><span class="delta" id="pDelta"></span></div><small id="pGot"></small></div><button class="micb off hide" id="bMic" aria-label="Aperte e segure para falar"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="8.5" y="2" width="7" height="12.5" rx="3.5"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 17.5V21M8.5 21h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="cd" id="micCd"></span></button><button class="gold" id="bTerras">Minhas terras<span class="badge hide" id="tBadge">!</span></button></div><div id="pCards"></div></div>
+        <div class="mbar"><div class="saldo"><small>Seu saldo</small><div><b id="pMoney2"></b><span class="delta" id="pDelta"></span></div><small id="pGot"></small></div><button class="micb off hide" id="bMic" aria-label="Ligar ou desligar o microfone"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="8.5" y="2" width="7" height="12.5" rx="3.5"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 17.5V21M8.5 21h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="cd" id="micCd"></span></button><button class="gold" id="bTerras">Minhas terras<span class="badge hide" id="tBadge">!</span></button></div><div id="pCards"></div></div>
       <div class="extra">
       <div class="card"><h3>Você</h3><div class="row" style="align-items:flex-end"><div><div class="muted">Dinheiro</div><div class="money" id="pMoney"></div></div><div class="muted" id="pExtra" style="text-align:right"></div></div><div class="props" id="pProps" style="margin-top:10px"></div></div>
       <div class="card"><h3>Jogadores</h3><div id="pList"></div></div>
@@ -661,7 +661,7 @@ const TUT=[
  ['#pAct','🎲 Jogar os dados','Na sua vez aparece aqui o botão <b>Jogar os dados</b>. Caiu numa cidade sem dono? Aqui aparecem <b>Comprar</b> e <b>Não comprar</b>. Depois, <b>Passar a vez</b>.'],
  ['.saldo','💰 Seu dinheiro','Seu saldo. Quando você ganha ou paga, aparece o valor em verde ou vermelho do lado.'],
  ['#bTerras','🏠 Minhas terras','Suas cidades. Juntou todas da mesma cor? Construa casas e hotel aqui. Também dá para vender, trocar e comprar de outros.'],
- ['#bMic','🎤 Microfone','Aperte e <b>segure</b> para falar com a família. Dois toques seguidos deixam ligado por 10 segundos.'],
+ ['#bMic','🎤 Microfone','Toque <b>uma vez</b> para ligar e falar com a família. Fica ligado (vermelho) até você tocar de novo para ficar mudo.'],
  ['#mPl','👨‍👩‍👧 Jogadores','Todo mundo da partida e o dinheiro de cada um. Quem está na vez fica destacado.'],
  ['#bZoom','🔍 Aproximar','Aproxima o tabuleiro ou mostra ele inteiro.'],
  ['','🍀 Pronto!','Cidade de outro jogador: você paga aluguel. Passou pela Partida: ganha R$ 200. Prefeitura e Festa Junina: carta surpresa. Boa sorte!']];
@@ -959,7 +959,7 @@ function startClient(code,name){
 }
 function send(m){if(isHost)hostHandle(m,myId);else if(conn&&conn.open)conn.send(m);else toast('Sem conexão com o banco… tentando de novo')}
 
-// ---------- conversa por voz: aperte e segure o microfone ----------
+// ---------- conversa por voz: toque para ligar ou desligar o microfone ----------
 let micStream=null,micAsk=false,talking=false;const vcalls={},vaud={},vtry={};
 function vInit(){peer.on('call',call=>{const o=V&&V.players.find(p=>p.vpid===call.peer);if(!o||o.id===myId){try{call.close()}catch(e){}return}
   const old=vcalls[o.id];if(old&&old.call!==call)try{old.call.close()}catch(e){}
@@ -983,22 +983,15 @@ setInterval(vSync,3000);
 addEventListener('pointerdown',()=>{for(const id in vaud)if(vaud[id].paused)vaud[id].play().catch(()=>{})},true);
 async function vGetMic(){if(micStream||micAsk)return;micAsk=true;
   try{micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});micStream.getAudioTracks().forEach(t=>t.enabled=false);
-    $('bMic').classList.remove('off');send({t:'voice',pid:peer.id,mic:true});for(const id in vcalls)vDrop(id);vSync();toast('Microfone liberado! Agora aperte e segure para falar',3500)}
+    $('bMic').classList.remove('off');send({t:'voice',pid:peer.id,mic:true});for(const id in vcalls)vDrop(id);vSync();toast('Microfone ligado! Toque de novo para ficar mudo',3500)}
   catch(e){toast('Não deu para usar o microfone. Libere o microfone para este site nas configurações do celular.',5000)}
   micAsk=false}
 function vTalk(on){if(!micStream||talking===on)return;talking=on;micStream.getAudioTracks().forEach(t=>t.enabled=on);$('bMic').classList.toggle('on',on);if(on&&navigator.vibrate)navigator.vibrate(25);send({t:'talk',on})}
-// aperte e segure para falar; dois toques seguidos deixam ligado por 10 segundos
-{const b=$('bMic');let latch=false,lastTap=0,downAt=0,cdIv=0;
-  const unlatch=()=>{latch=false;clearInterval(cdIv);$('micCd').textContent='';lastTap=0;vTalk(false)};
-  b.addEventListener('pointerdown',e=>{e.preventDefault();if(!micStream){vGetMic();return}
-    if(latch){unlatch();return}
-    const now=Date.now();
-    if(now-lastTap<450){latch=true;lastTap=0;vTalk(true);let n=10;$('micCd').textContent=n;clearInterval(cdIv);cdIv=setInterval(()=>{n--;if(n<=0)unlatch();else $('micCd').textContent=n},1000);return}
-    downAt=now;try{b.setPointerCapture(e.pointerId)}catch(x){}vTalk(true)});
-  const up=()=>{if(latch||!talking)return;vTalk(false);lastTap=Date.now()-downAt<350?Date.now():0};
-  for(const ev of['pointerup','pointercancel','lostpointercapture'])b.addEventListener(ev,up);
+// um toque liga o microfone e ele fica ligado; outro toque desliga (mudo)
+{const b=$('bMic');
+  b.addEventListener('click',async e=>{e.preventDefault();if(!micStream){await vGetMic();if(micStream)vTalk(true);return}vTalk(!talking)});
   b.addEventListener('contextmenu',e=>e.preventDefault());
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible'){if(latch)unlatch();else vTalk(false)}})}
+  document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')vTalk(false)})}
 
 // ---------- desenho do tabuleiro ----------
 function gpos(i){if(i<=10)return[11,11-i];if(i<=20)return[11-(i-10),1];if(i<=30)return[1,1+(i-20)];return[1+(i-30),11]}
