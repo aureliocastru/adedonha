@@ -998,7 +998,16 @@ let micStream=null,micAsk=false,talking=false;
 function vInit(){peer.on('call',call=>{try{call.close()}catch(e){}})}
 let vcl=null,vcode='',actx=null,vproc=null,vbuf=[],vpos=0;const vnext={};
 const VR=8000;
-function vCtx(){if(!actx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;actx=new C()}if(actx.state!=='running')actx.resume().catch(()=>{});return actx}
+// no iPhone o som do Web Audio fica mudo com a chave do silencioso; por isso a voz toca num <audio>, que toca mesmo no silencioso
+let vout=null,vel=null;const vlast={};
+function vCtx(){if(!actx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;try{if(navigator.audioSession&&!micStream)navigator.audioSession.type='playback'}catch(e){}
+    actx=new C();try{vout=actx.createMediaStreamDestination();vel=document.createElement('audio');vel.autoplay=true;vel.setAttribute('playsinline','');vel.srcObject=vout.stream;document.body.appendChild(vel)}catch(e){vout=null}}
+  if(actx.state!=='running')actx.resume().catch(()=>{});if(vel&&vel.paused)vel.play().catch(()=>{});return actx}
+function vLabel(){const s=V;if(!s||s.phase!=='game')return;
+  $('mTalk').innerHTML=s.players.filter(p=>p.talk&&p.on).map(p=>{let t='🎤 '+esc(p.name)+(p.id===myId?' (você)':'')+' falando';
+    if(p.id===myId&&!(vcl&&vcl.connected))t+=' — voz sem conexão, aguarde';
+    else if(p.id!==myId&&Date.now()-(vlast[p.id]||0)>4000)t+=' — som não chegando, toque na tela';return t}).join(' · ')}
+setInterval(vLabel,1000);
 function vSync(){
   if(!V||V.solo||!V.code||V.phase==='over'||typeof mqtt==='undefined'){if(vcl&&(!V||V.solo)){try{vcl.end(true)}catch(e){}vcl=null}return}
   if(vcl&&vcode===V.code)return;if(vcl)try{vcl.end(true)}catch(e){}
@@ -1009,10 +1018,10 @@ setInterval(vSync,3000);
 // μ-law: 1 byte por amostra, 8 mil amostras por segundo
 function muEnc(s){s=Math.max(-1,Math.min(1,s));const sg=s<0?0x80:0;let x=Math.min(32635,Math.round(Math.abs(s)*32767))+132,e=7;for(let m=0x4000;(x&m)===0&&e>0;m>>=1)e--;return ~(sg|(e<<4)|((x>>(e+3))&15))&255}
 const MU=new Float32Array(256);for(let u=0;u<256;u++){const v=~u&255,e=(v>>4)&7,x=((((v&15)<<3)+132)<<e)-132;MU[u]=((v&128)?-x:x)/32768}
-function vPlay(id,buf){const c=vCtx();if(!c||c.state!=='running')return;const n=buf.length;if(!n)return;
+function vPlay(id,buf){vlast[id]=Date.now();const c=vCtx();if(!c||c.state!=='running')return;const n=buf.length;if(!n)return;
   const r=c.sampleRate/VR,m=Math.floor(n*r),ab=c.createBuffer(1,m,c.sampleRate),out=ab.getChannelData(0);
   for(let i=0;i<m;i++){const p=i/r,k=Math.floor(p),f=p-k,a=MU[buf[k]],b=MU[buf[Math.min(n-1,k+1)]];out[i]=a+(b-a)*f}
-  const src=c.createBufferSource();src.buffer=ab;src.connect(c.destination);
+  const src=c.createBufferSource();src.buffer=ab;src.connect(vout||c.destination);
   let t=vnext[id]||0;if(t<c.currentTime||t>c.currentTime+1.5)t=c.currentTime+.15;src.start(t);vnext[id]=t+ab.duration}
 function vCapture(){const c=vCtx();if(!c||!micStream||vproc)return;
   const srcN=c.createMediaStreamSource(micStream);vproc=c.createScriptProcessor(4096,1,1);const r=c.sampleRate/VR;
@@ -1023,7 +1032,8 @@ function vCapture(){const c=vCtx();if(!c||!micStream||vproc)return;
 // o iPhone só toca o som depois de um toque na tela
 for(const ev of['pointerdown','touchend','click'])addEventListener(ev,()=>vCtx(),true);
 async function vGetMic(){if(micStream||micAsk)return;micAsk=true;
-  try{micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});micStream.getAudioTracks().forEach(t=>t.enabled=false);
+  try{try{if(navigator.audioSession)navigator.audioSession.type='play-and-record'}catch(e){}
+    micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});micStream.getAudioTracks().forEach(t=>t.enabled=false);
     $('bMic').classList.remove('off');send({t:'voice',pid:peer.id,mic:true});vCapture();toast('Microfone ligado! Toque de novo para ficar mudo',3500)}
   catch(e){toast('Não deu para usar o microfone. Libere o microfone para este site nas configurações do celular.',5000)}
   micAsk=false}
@@ -1164,7 +1174,7 @@ function renderMid(s){
     const ds=['s1','s2'].map($);ds.forEach(d=>d.classList.add('roll'));lastDiceShow=Date.now();let n=0;
     const iv=setInterval(()=>{ds.forEach(d=>d.textContent=1+Math.floor(Math.random()*6));if(++n>26){clearInterval(iv);ds.forEach((d,k)=>{d.classList.remove('roll');d.textContent=V.dice[k]})}},75)}
   if(!$('s1').classList.contains('roll')){$('s1').textContent=s.dice[0];$('s2').textContent=s.dice[1]}
-  $('mTalk').innerHTML=s.players.filter(p=>p.talk&&p.on).map(p=>'🎤 '+esc(p.name)+(p.id===myId?' (você)':'')+' falando').join(' · ');
+  vLabel();
   renderHint(s);
   if(isMoving())deferUI=true;else renderLog(s);
 }
