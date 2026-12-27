@@ -993,36 +993,44 @@ function startClient(code,name){
 function send(m){if(isHost)hostHandle(m,myId);else if(conn&&conn.open)conn.send(m);else toast('Sem conexão com o banco… tentando de novo')}
 
 // ---------- conversa por voz: toque para ligar ou desligar o microfone ----------
-let micStream=null,micAsk=false,talking=false;const vcalls={},vaud={},vtry={};
-function vInit(){peer.on('call',call=>{const o=V&&V.players.find(p=>p.vpid===call.peer);if(!o||o.id===myId){try{call.close()}catch(e){}return}
-  const old=vcalls[o.id];if(old&&old.call!==call)try{old.call.close()}catch(e){}
-  vcalls[o.id]={call,mine:false,my:!!micStream,at:Date.now()};call.answer(micStream||undefined);vHook(o.id,call)})}
-function vHook(id,call){
-  call.on('stream',st=>{const c=vcalls[id];if(c&&c.call===call)c.got=true;let a=vaud[id];if(!a){a=document.createElement('audio');a.autoplay=true;a.setAttribute('playsinline','');document.body.appendChild(a);vaud[id]=a}a.srcObject=st;a.play().catch(()=>{})});
-  const gone=()=>{if(vcalls[id]&&vcalls[id].call===call)delete vcalls[id]};call.on('close',gone);call.on('error',gone)}
-function vDrop(id){const c=vcalls[id];if(c){delete vcalls[id];try{c.call.close()}catch(e){}}}
+// a voz vai pelo servidor de mensagens (funciona em qualquer internet, mesmo quando os celulares não ligam direto)
+let micStream=null,micAsk=false,talking=false;
+function vInit(){peer.on('call',call=>{try{call.close()}catch(e){}})}
+let vcl=null,vcode='',actx=null,vproc=null,vbuf=[],vpos=0;const vnext={};
+const VR=8000;
+function vCtx(){if(!actx){const C=window.AudioContext||window.webkitAudioContext;if(!C)return null;actx=new C()}if(actx.state!=='running')actx.resume().catch(()=>{});return actx}
 function vSync(){
-  if(!peer||peer.destroyed||!peer.id||!V||V.solo){for(const id in vcalls)vDrop(id);return}
-  for(const id in vcalls)if(!V.players.some(p=>p.id===id))vDrop(id);
-  for(const o of V.players){if(o.id===myId||o.bot)continue;let c=vcalls[o.id];
-    const want=o.on&&o.vpid&&(micStream||o.mic);
-    if(!want||(c&&c.call.peer!==o.vpid)){vDrop(o.id);continue}
-    const init=!!micStream&&(!o.mic||peer.id<o.vpid);
-    if(c&&c.mine&&(c.sig!==(o.mic?1:0)||(!c.got&&Date.now()-c.at>15000))){vDrop(o.id);c=null}
-    if(c&&!c.mine&&c.my!==!!micStream){vDrop(o.id);c=null}
-    if(!c&&init&&Date.now()-(vtry[o.id]||0)>4000){vtry[o.id]=Date.now();const call=peer.call(o.vpid,micStream);if(call){vcalls[o.id]={call,mine:true,sig:o.mic?1:0,at:Date.now()};vHook(o.id,call)}}}}
+  if(!V||V.solo||!V.code||V.phase==='over'||typeof mqtt==='undefined'){if(vcl&&(!V||V.solo)){try{vcl.end(true)}catch(e){}vcl=null}return}
+  if(vcl&&vcode===V.code)return;if(vcl)try{vcl.end(true)}catch(e){}
+  vcode=V.code;const code=vcode;vcl=mqtt.connect(RELAYS[0],{clientId:'nv'+rid()+rid(),clean:true,reconnectPeriod:3000,keepalive:30});
+  vcl.on('connect',()=>vcl.subscribe(RT+code+'/v/+'));vcl.on('error',()=>{});
+  vcl.on('message',(t,buf)=>{const id=t.slice(t.lastIndexOf('/')+1);if(id===myId)return;vPlay(id,buf)})}
 setInterval(vSync,3000);
+// μ-law: 1 byte por amostra, 8 mil amostras por segundo
+function muEnc(s){s=Math.max(-1,Math.min(1,s));const sg=s<0?0x80:0;let x=Math.min(32635,Math.round(Math.abs(s)*32767))+132,e=7;for(let m=0x4000;(x&m)===0&&e>0;m>>=1)e--;return ~(sg|(e<<4)|((x>>(e+3))&15))&255}
+const MU=new Float32Array(256);for(let u=0;u<256;u++){const v=~u&255,e=(v>>4)&7,x=((((v&15)<<3)+132)<<e)-132;MU[u]=((v&128)?-x:x)/32768}
+function vPlay(id,buf){const c=vCtx();if(!c||c.state!=='running')return;const n=buf.length;if(!n)return;
+  const r=c.sampleRate/VR,m=Math.floor(n*r),ab=c.createBuffer(1,m,c.sampleRate),out=ab.getChannelData(0);
+  for(let i=0;i<m;i++){const p=i/r,k=Math.floor(p),f=p-k,a=MU[buf[k]],b=MU[buf[Math.min(n-1,k+1)]];out[i]=a+(b-a)*f}
+  const src=c.createBufferSource();src.buffer=ab;src.connect(c.destination);
+  let t=vnext[id]||0;if(t<c.currentTime||t>c.currentTime+1.5)t=c.currentTime+.15;src.start(t);vnext[id]=t+ab.duration}
+function vCapture(){const c=vCtx();if(!c||!micStream||vproc)return;
+  const srcN=c.createMediaStreamSource(micStream);vproc=c.createScriptProcessor(4096,1,1);const r=c.sampleRate/VR;
+  vproc.onaudioprocess=e=>{e.outputBuffer.getChannelData(0).fill(0);if(!talking||!vcl||!vcl.connected)return;const inp=e.inputBuffer.getChannelData(0);
+    while(vpos<inp.length){vbuf.push(muEnc(inp[Math.floor(vpos)]));vpos+=r}vpos-=inp.length;
+    if(vbuf.length>=1200){vcl.publish(RT+vcode+'/v/'+myId,new Uint8Array(vbuf));vbuf=[]}};
+  srcN.connect(vproc);vproc.connect(c.destination)}
 // o iPhone só toca o som depois de um toque na tela
-addEventListener('pointerdown',()=>{for(const id in vaud)if(vaud[id].paused)vaud[id].play().catch(()=>{})},true);
+for(const ev of['pointerdown','touchend','click'])addEventListener(ev,()=>vCtx(),true);
 async function vGetMic(){if(micStream||micAsk)return;micAsk=true;
   try{micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});micStream.getAudioTracks().forEach(t=>t.enabled=false);
-    $('bMic').classList.remove('off');send({t:'voice',pid:peer.id,mic:true});for(const id in vcalls)vDrop(id);vSync();toast('Microfone ligado! Toque de novo para ficar mudo',3500)}
+    $('bMic').classList.remove('off');send({t:'voice',pid:peer.id,mic:true});vCapture();toast('Microfone ligado! Toque de novo para ficar mudo',3500)}
   catch(e){toast('Não deu para usar o microfone. Libere o microfone para este site nas configurações do celular.',5000)}
   micAsk=false}
-function vTalk(on){if(!micStream||talking===on)return;talking=on;micStream.getAudioTracks().forEach(t=>t.enabled=on);$('bMic').classList.toggle('on',on);if(on&&navigator.vibrate)navigator.vibrate(25);send({t:'talk',on})}
+function vTalk(on){if(!micStream||talking===on)return;talking=on;vbuf=[];if(on){vCtx();vCapture()}micStream.getAudioTracks().forEach(t=>t.enabled=on);$('bMic').classList.toggle('on',on);if(on&&navigator.vibrate)navigator.vibrate(25);send({t:'talk',on})}
 // um toque liga o microfone e ele fica ligado; outro toque desliga (mudo)
 {const b=$('bMic');
-  b.addEventListener('click',async e=>{e.preventDefault();if(!micStream){await vGetMic();if(micStream)vTalk(true);return}vTalk(!talking)});
+  b.addEventListener('click',async e=>{e.preventDefault();vCtx();if(!micStream){await vGetMic();if(micStream)vTalk(true);return}vTalk(!talking)});
   b.addEventListener('contextmenu',e=>e.preventDefault());
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState!=='visible')vTalk(false)})}
 
