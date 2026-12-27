@@ -523,6 +523,7 @@ body.dark .tut{background:#182033}body.dark .tut h3{color:#cfe0ff}body.dark .tut
 <div class="ov hide" id="ovMsg"><div class="sorte"><p id="mTxt"></p><button class="sec" style="margin-top:14px" onclick="location.href=location.pathname">Voltar ao início</button></div></div>
 
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script async src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
 {
 // ---------- tabuleiro ----------
@@ -623,7 +624,7 @@ const TAXAS=[
 ];
 const COLORS=['#d7263d','#1c7ed6','#2f9e44','#f59f00','#7048e8','#0c8599'];
 const PREFIX='negocios-maranhao-v1-';
-const OPTS={debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun1.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}};
+const OPTS={debug:0,config:{iceServers:[{urls:'stun:stun.l.google.com:19302'},{urls:'stun:stun.cloudflare.com:3478'}]}};
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const fmt=v=>'R$ '+Number(v||0).toLocaleString('pt-BR');
@@ -727,10 +728,23 @@ $('bSolo').onclick=()=>{const n=getName();if(!n)return;startSolo(n,+$('nBots').v
 $('bEntrar').onclick=()=>{const n=getName();if(!n)return;const c=$('codigo').value.trim().toUpperCase();if(c.length!==4){toast('O código tem 4 letras');return}startClient(c,n)};
 $('codigo').addEventListener('keydown',e=>{if(e.key==='Enter')$('bEntrar').click()});
 
+// ---------- reserva: quando a ligação direta entre os celulares não abre (4G, roteador),
+// as mensagens do jogo passam por um servidor público de mensagens ----------
+const RELAYS=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],RT='negocios-maranhao-v1/';
+function relayConnect(url,topic,onMsg){const cl=mqtt.connect(url,{clientId:'nm'+rid()+rid(),clean:true,reconnectPeriod:3000,connectTimeout:8000,keepalive:30});
+  cl.on('connect',()=>cl.subscribe(topic));cl.on('error',()=>{});
+  cl.on('message',(t,buf)=>{let m;try{m=JSON.parse(typeof buf==='string'?buf:new TextDecoder().decode(buf))}catch(e){return}onMsg(m)});return cl}
+let hostRelays=[];
+function hostRelay(){if(typeof mqtt==='undefined'||hostRelays.length||!S||S.solo)return;const code=S.code;
+  for(const u of RELAYS){const cl=relayConnect(u,RT+code+'/h',w=>{if(!w||w.c!==code||!w.f||!w.m||!S)return;const pid=String(w.f).slice(0,20),m=w.m;let c=conns.get(pid);
+    if(m.t==='join'&&!(c&&c.relay&&c.cl===cl)){const old=c;c={relay:true,cl,pid,open:true,send(x){if(this.open)cl.publish(RT+code+'/c/'+pid,JSON.stringify(x))},close(){this.open=false}};conns.set(pid,c);if(old)try{old.close()}catch(e){}}
+    if(!c||!c.relay||conns.get(pid)!==c)return;seen[pid]=Date.now();if(m.t!=='ping')hostHandle(m,pid)});hostRelays.push(cl)}}
+
 // ---------- banco (anfitrião) ----------
 function startHost(st){
   isHost=true;S=st;keepAwake();if(myFace)faces[myId]=myFace;
-  if(!hostTick){hostTick=setInterval(()=>{if(!S)return;
+  hostRelay();
+  if(!hostTick){hostTick=setInterval(()=>{if(!S)return;hostRelay();
     let ch=false;for(const p of S.players)if(p.id!==S.host&&!p.bot&&p.on&&Date.now()-(seen[p.id]||0)>15000){p.on=false;ch=true;const c=conns.get(p.id);conns.delete(p.id);try{c&&c.close()}catch(e){}}
     if(ch){broadcast();return}
     const msg={t:'state',s:pub()};for(const c of conns.values())if(c.open)try{c.send(msg)}catch(e){}},3000)}
@@ -938,24 +952,43 @@ function finish(){const r=S.players.filter(p=>!p.out).sort((a,b)=>worth(S,b)-wor
 function startClient(code,name){
   isHost=false;show('lobby');$('lCode').textContent=code;$('lConn').textContent='Entrando na sala…';$('lHost').classList.add('hide');
   peer=new Peer(OPTS);
+  let miss=0,relay=null,relayI=0,gotState=false;
+  const joinMsg=()=>({t:'join',id:myId,name,face:myFace,vpid:peer.id||'',mic:!!micStream});
+  const onData=(c,m)=>{if(c!==conn||!m)return;
+    if(m.t==='state'){lastState=Date.now();gotState=true;$('lConn').textContent='';$('gConn').textContent='';S=m.s;const k=JSON.stringify({...m.s,now:0});if(k===lastKey)return;lastKey=k;render(S)}
+    if(m.t==='faces'&&m.f){for(const k in m.f)if(okFace(m.f[k]))faces[k]=m.f[k];if(V)render(V)}};
+  // caminho de reserva: servidor de mensagens
+  const useRelay=()=>{if(relay)return;if(typeof mqtt==='undefined'){setTimeout(useRelay,1000);return}
+    const u=RELAYS[relayI++%RELAYS.length];const old=conn;
+    const rc={relay:true,open:false,send(x){if(cl.connected)cl.publish(RT+code+'/h',JSON.stringify({c:code,f:myId,m:x}))},close(){this.open=false;try{cl.end(true)}catch(e){}}};
+    const cl=relayConnect(u,RT+code+'/c/'+myId,m=>onData(rc,m));relay=rc;conn=rc;lastState=Date.now();try{old&&old.close()}catch(e){}
+    if(!gotState)$('lConn').textContent='Entrando pelo caminho de reserva…';
+    cl.on('connect',()=>{if(conn!==rc)return;rc.open=true;rc.send(joinMsg())});
+    // se este servidor não responder, tenta o outro
+    setTimeout(()=>{if(conn===rc&&!gotState&&!cl.connected){rc.close();relay=null;useRelay()}},9000)};
   const connect=()=>{
-    if(peer.destroyed)return;
+    if(peer.destroyed||relay)return;if(peer.disconnected){try{peer.reconnect()}catch(e){}return}
     const c=peer.connect(PREFIX+code,{reliable:true});conn=c;lastState=Date.now();let opened=false;
-    const to=setTimeout(()=>{if(!opened&&c===conn){try{c.close()}catch(e){}$('lConn').textContent='Demorando… tentando de novo';connect()}},12000);
-    c.on('open',()=>{opened=true;clearTimeout(to);if(c!==conn)return;$('lConn').textContent='';$('gConn').textContent='';c.send({t:'join',id:myId,name,face:myFace,vpid:peer.id,mic:!!micStream})});
-    c.on('data',m=>{if(c!==conn)return;if(m&&m.t==='state'){lastState=Date.now();S=m.s;const k=JSON.stringify({...m.s,now:0});if(k===lastKey)return;lastKey=k;render(S)}if(m&&m.t==='faces'&&m.f){for(const k in m.f)if(okFace(m.f[k]))faces[k]=m.f[k];if(V)render(V)}});
+    // a ligação direta não abriu em 7 s: vai pelo servidor de mensagens
+    const to=setTimeout(()=>{if(!opened&&c===conn)useRelay()},7000);
+    c.on('open',()=>{opened=true;miss=0;clearTimeout(to);if(c!==conn)return;$('lConn').textContent='';$('gConn').textContent='';c.send(joinMsg())});
+    c.on('data',m=>onData(c,m));
     c.on('close',()=>{clearTimeout(to);if(c===conn&&opened){toast('Conexão caiu, voltando…');setTimeout(()=>{if(c===conn)connect()},1500)}});
   };
-  reconnect=()=>{const old=conn;conn=null;try{old&&old.close()}catch(e){}if(peer.disconnected)try{peer.reconnect()}catch(e){}connect()};
-  setInterval(()=>{if(conn&&conn.open)try{conn.send({t:'ping'})}catch(e){}},3000);
-  setInterval(()=>{if(conn&&document.visibilityState==='visible'&&Date.now()-lastState>10000){$('gConn').textContent='Reconectando…';$('lConn').textContent='Reconectando…';lastState=Date.now();reconnect()}},2000);
-  peer.on('open',connect);vInit();
+  reconnect=()=>{if(relay){relay.send(joinMsg());return}const old=conn;conn=null;try{old&&old.close()}catch(e){}if(peer.disconnected)try{peer.reconnect()}catch(e){}connect()};
+  setInterval(()=>{if(!conn||!conn.open)return;try{conn.send(conn.relay&&Date.now()-lastState>6000?joinMsg():{t:'ping'})}catch(e){}},3000);
+  setInterval(()=>{if(conn&&conn.open&&!conn.relay&&document.visibilityState==='visible'&&Date.now()-lastState>10000){$('gConn').textContent='Reconectando…';lastState=Date.now();reconnect()}},2000);
+  peer.on('open',()=>{if(!(conn&&conn.open))connect()});vInit();
   peer.on('disconnected',()=>{setTimeout(()=>{if(!peer.destroyed)try{peer.reconnect()}catch(e){}},1500)});
   peer.on('error',e=>{
     if(e.type==='peer-unavailable'&&String(e.message||'').indexOf(PREFIX)<0)return;
-    if(e.type==='peer-unavailable'){if(!S)fatal('Sala '+code+' não encontrada. Confira o código com quem criou.');else{$('gConn').textContent='O banco saiu… esperando voltar';setTimeout(connect,3000)}}
-    else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error')$('gConn').textContent='Sem internet… tentando de novo';
+    if(e.type==='peer-unavailable'){if(relay)return;if(++miss>=2)useRelay();else{$('lConn').textContent='Procurando a sala '+code+'…';setTimeout(connect,3000)}}
+    else if(e.type==='network'||e.type==='server-error'||e.type==='socket-error'){if(!gotState)useRelay();else $('gConn').textContent='Sem internet… tentando de novo'}
   });
+  // nem o servidor de ligação respondeu: vai pelo de mensagens
+  setTimeout(()=>{if(!gotState&&!(conn&&conn.open))useRelay()},10000);
+  // sem resposta nenhuma por muito tempo
+  setTimeout(()=>{if(!gotState)$('lConn').textContent='Procurando a sala '+code+'… quem criou precisa estar com o jogo aberto na tela'},20000);
 }
 function send(m){if(isHost)hostHandle(m,myId);else if(conn&&conn.open)conn.send(m);else toast('Sem conexão com o banco… tentando de novo')}
 
@@ -1345,7 +1378,7 @@ $('bSkip').onclick=()=>send({t:'skip'});
 $('bEnd').onclick=()=>{const b=$('bEnd');if(b.dataset.s){delete b.dataset.s;send({t:'endgame'})}else{b.dataset.s=1;b.textContent='Toque de novo para encerrar';setTimeout(()=>{delete b.dataset.s;b.textContent='Encerrar partida (ganha o mais rico)'},3000)}};
 $('bNova').onclick=()=>send({t:'new'});
 $('bStart').onclick=()=>send({t:'start'});
-$('bCopiar').onclick=async()=>{const t='Bora jogar Negócios no Maranhão! Entra aqui: '+$('lLink').textContent;try{await navigator.clipboard.writeText(t);toast('Link copiado — mande no grupo da família')}catch(e){toast('Copie o link que está embaixo do botão')}};
+$('bCopiar').onclick=async()=>{const t='Bora jogar Negócios no Maranhão! Entra aqui: '+$('lLink').textContent;try{await navigator.clipboard.writeText(t);toast('Link copiado! Mande no grupo e volte logo para esta tela — a sala só fica aberta com o jogo na tela',5000)}catch(e){toast('Copie o link que está embaixo do botão')}};
 
 // ---------- janela de uma casa ----------
 function openDlg(i,refresh){
