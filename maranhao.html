@@ -357,6 +357,18 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
 .micb.off{opacity:.85}
 .micb .cd{position:absolute;top:-8px;right:-8px;min-width:26px;height:26px;border-radius:999px;background:var(--gold);color:var(--ink);font:800 15px/26px "Baloo 2",sans-serif;border:2px solid #fff;pointer-events:none}
 .micb .cd:empty{display:none}
+.chatb svg{width:28px;height:28px}.chatb .badge{top:-8px;right:-8px}
+.chat{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0));max-width:520px;margin:0 auto;max-height:62vh;display:flex;flex-direction:column;background:#fff;color:var(--ink);border-radius:18px;box-shadow:0 10px 40px rgba(0,0,0,.55);z-index:60;overflow:hidden}
+.chat .chd{display:flex;align-items:center;justify-content:space-between;padding:10px 12px;border-bottom:1px solid #e3e7ef;font-size:17px}
+.chat .cl{flex:1;overflow-y:auto;padding:10px 12px;display:flex;flex-direction:column;gap:6px;min-height:120px}
+.chat .cm{max-width:82%;padding:7px 11px;border-radius:14px;background:#eef1f7;font-size:15px;line-height:1.3;word-wrap:break-word;align-self:flex-start}
+.chat .cm b{display:block;font-size:12px;color:var(--pc,#555)}
+.chat .cm.me{align-self:flex-end;background:#1c3f94;color:#fff}.chat .cm.me b{display:none}
+.chat .cvazio{color:#7a8396;text-align:center;margin:auto 0;font-size:14px}
+.chat .cf{display:flex;gap:8px;padding:10px;border-top:1px solid #e3e7ef}
+.chat .cf input{flex:1;min-width:0;font-size:16px;padding:10px 12px;border-radius:12px;border:2px solid #d5dbe7}
+.chat .cf button{min-height:0;padding:0 16px;font-size:15px}
+body.dark .chat{background:#182033;color:#e8edf7}body.dark .chat .cm{background:#26304a}body.dark .chat .cm.me{background:#3b6be0}body.dark .chat .cf input{background:#0f1626;color:#e8edf7;border-color:#3a4560}body.dark .chat .chd,body.dark .chat .cf{border-color:#2c3650}
 .micb.fl{position:fixed;right:calc(14px + env(safe-area-inset-right,0));bottom:calc(14px + env(safe-area-inset-bottom,0));z-index:50;width:64px;height:64px}
 @media (orientation:landscape) and (min-width:640px){.mbar{display:flex;flex-wrap:wrap}.mbar .saldo{flex:1 0 100%}.mbar #bTerras{flex:1;width:auto}.micb{width:44px;height:44px}.micb svg{width:24px;height:24px}}
 .talk{font-weight:800;color:var(--red);font-size:clamp(11px,2.8cqw,16px);display:flex;align-items:center;gap:4px}
@@ -484,7 +496,7 @@ body.dark .tut{background:#182033}body.dark .tut h3{color:#cfe0ff}body.dark .tut
     </div>
     <div class="panel" id="panel">
       <div class="card" id="sheet"><div class="sheet-top"><div class="status" id="pStatus"></div><div class="mini"><div class="die" id="s1">1</div><div class="die" id="s2">1</div></div></div><div class="act" id="pAct"></div>
-        <div class="mbar"><div class="saldo"><small>Seu saldo</small><div><b id="pMoney2"></b><span class="delta" id="pDelta"></span></div><small id="pGot"></small></div><button class="micb off hide" id="bMic" aria-label="Ligar ou desligar o microfone"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="8.5" y="2" width="7" height="12.5" rx="3.5"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 17.5V21M8.5 21h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="cd" id="micCd"></span></button><button class="gold" id="bTerras">Minhas terras<span class="badge hide" id="tBadge">!</span></button></div><div id="pCards"></div></div>
+        <div class="mbar"><div class="saldo"><small>Seu saldo</small><div><b id="pMoney2"></b><span class="delta" id="pDelta"></span></div><small id="pGot"></small></div><button class="micb chatb hide" id="bChat" aria-label="Conversa por texto"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M4 4h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/></svg><span class="badge hide" id="cBadge"></span></button><button class="micb off hide" id="bMic" aria-label="Ligar ou desligar o microfone"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="8.5" y="2" width="7" height="12.5" rx="3.5"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 17.5V21M8.5 21h7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="cd" id="micCd"></span></button><button class="gold" id="bTerras">Minhas terras<span class="badge hide" id="tBadge">!</span></button></div><div id="pCards"></div></div>
       <div class="extra">
       <div class="card"><h3>Você</h3><div class="row" style="align-items:flex-end"><div><div class="muted">Dinheiro</div><div class="money" id="pMoney"></div></div><div class="muted" id="pExtra" style="text-align:right"></div></div><div class="props" id="pProps" style="margin-top:10px"></div></div>
       <div class="card"><h3>Jogadores</h3><div id="pList"></div></div>
@@ -504,6 +516,7 @@ body.dark .tut{background:#182033}body.dark .tut h3{color:#cfe0ff}body.dark .tut
 
 <div class="hide" id="ovTut"><div class="spot" id="tuSpot"></div><div class="tut" id="tuBox" role="dialog" aria-label="Como jogar"><div class="tst" id="tuI"></div><h3 id="tuH"></h3><p id="tuP"></p><div class="tdots" id="tuD"></div><div class="tbt"><button class="sec" id="tuB">Voltar</button><button class="red" id="tuN">Próximo</button></div><button class="skip" id="tuS">Pular o tutorial</button></div></div>
 <div class="ov hide" id="ovDlg"><div class="dlg"><div class="hd" id="dHd"></div><div class="bd" id="dBd"></div></div></div>
+<div class="chat hide" id="ovChat"><div class="chd"><b>💬 Conversa</b><button class="sec sm" id="cClose">Fechar</button></div><div class="cl" id="cList"></div><form class="cf" id="cForm" autocomplete="off"><input id="cIn" maxlength="120" placeholder="Escreva uma mensagem…" enterkeyhint="send"><button type="submit">Enviar</button></form></div>
 <div class="tela hide" id="ovT"><div class="thd"><h3>Minhas terras</h3><button class="sec sm" id="tClose">Fechar</button></div>
   <div class="tabs" role="tablist"><button data-tab="mine" class="on">Minhas terras</button><button data-tab="troca">Trocar</button><button data-tab="neg">Comprar de outros</button><button data-tab="jog">Jogadores</button></div>
   <div class="tbd" id="tBd"></div>
@@ -783,6 +796,7 @@ function hostHandle(m,pid){
   if(!p)return;
   if(m.t==='voice'){p.vpid=String(m.pid||'').slice(0,64);p.mic=!!m.mic;broadcast();return}
   if(m.t==='talk'){p.talk=!!m.on&&!!p.mic;broadcast();return}
+  if(m.t==='chat'){const x=String(m.x||'').replace(/\s+/g,' ').trim().slice(0,120);if(!x)return;S.chat=S.chat||[];S.chat.push({id:pid,n:p.name,c:p.color,x,at:Date.now()});if(S.chat.length>40)S.chat.shift();broadcast();return}
   const g=S.phase==='game';
   if(g&&!p.out){
     const me=cur()&&cur().id===pid;
@@ -1160,7 +1174,7 @@ function render0(s){
     $('lHost').classList.toggle('hide',!isHost);$('lWait').classList.toggle('hide',isHost);
     $('bStart').disabled=s.players.length<2;$('lNeed').textContent=s.players.length<2?'Precisa de pelo menos 2 jogadores. Mande o link para a família.':s.players.length+' jogadores prontos.';
   }
-  if(s.phase==='game'){const first=$('game').classList.contains('hide');show('game');tutAuto();$('bMic').classList.toggle('hide',!!s.solo||!peer);vSync();drawBoard(s);renderMid(s);renderPanel(s);if(dlgI>=0)openDlg(dlgI,true);offerDlg(s);buyDlg(s);
+  if(s.phase==='game'){const first=$('game').classList.contains('hide');show('game');tutAuto();$('bMic').classList.toggle('hide',!!s.solo||!peer);$('bChat').classList.toggle('hide',!!s.solo);renderChat(s);vSync();drawBoard(s);renderMid(s);renderPanel(s);if(dlgI>=0)openDlg(dlgI,true);offerDlg(s);buyDlg(s);
     const tk=s.rid+':'+s.turn;if(first||tk!==lastTurn){const ct=s.players[s.turn];lastTurn=tk;setTimeout(()=>{const me=s.players.find(p=>p.id===myId);const who=first&&me&&!me.out?me:ct;if(who)focusCell(disp[who.id]??who.pos,!first,first)},first?60:500)}
     const fa=s.fxAt||0;if(lastFx===null)lastFx=fa;else if(fa&&fa!==lastFx){lastFx=fa;if((s.now||0)-fa<8000&&s.fx&&s.fx.length)waitShowFx(s)}}
   if(s.phase==='over')renderOver(s);
@@ -1226,6 +1240,19 @@ function renderPanel(s){
 $('pAct').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.dataset.a==='deed'){buyShown='';buyDlg(V);return}send({t:b.dataset.a})});
 let tTab='mine',tradeTo='';
 // na tela Minhas terras o microfone sai da barra e flutua no canto
+// ---------- conversa por texto ----------
+let chatSeen=null,chatLast=null;
+function renderChat(s){const ch=s.chat||[],open=!$('ovChat').classList.contains('hide'),top=ch.length?ch[ch.length-1].at:0;
+  if(chatLast===null){chatLast=top;chatSeen=top}
+  for(const m of ch)if(m.at>chatLast&&m.id!==myId&&!open)toast('💬 '+m.n+': '+m.x,3500);
+  chatLast=Math.max(chatLast,top);if(open)chatSeen=top;
+  const un=ch.filter(m=>m.at>chatSeen&&m.id!==myId).length;$('cBadge').textContent=un;$('cBadge').classList.toggle('hide',!un);
+  if(open){const l=$('cList'),end=l.scrollHeight-l.scrollTop-l.clientHeight<40;
+    l.innerHTML=ch.length?ch.map(m=>`<div class="cm${m.id===myId?' me':''}" style="--pc:${esc(m.c||'#555')}"><b>${esc(m.n)}</b>${esc(m.x)}</div>`).join(''):'<div class="cvazio">Ninguém escreveu ainda. Mande um oi!</div>';
+    if(end||l.dataset.n!==String(ch.length))l.scrollTop=l.scrollHeight;l.dataset.n=ch.length}}
+$('bChat').onclick=()=>{$('ovChat').classList.remove('hide');$('cList').dataset.n='';if(V)renderChat(V);setTimeout(()=>$('cIn').focus(),50)};
+$('cClose').onclick=()=>$('ovChat').classList.add('hide');
+$('cForm').onsubmit=e=>{e.preventDefault();const x=$('cIn').value.trim();if(!x)return;send({t:'chat',x});$('cIn').value=''};
 const micFloat=on=>{const m=$('bMic');m.classList.toggle('fl',on);if(on)document.body.appendChild(m);else $('bTerras').before(m)};
 $('bTerras').onclick=()=>{$('ovT').classList.remove('hide');micFloat(true);renderTerras(V,true)};
 $('tClose').onclick=$('tBack').onclick=()=>{$('ovT').classList.add('hide');micFloat(false)};
