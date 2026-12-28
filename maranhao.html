@@ -123,7 +123,7 @@ label{font-weight:800;font-size:14px;display:block;margin:0 0 6px}
 .sorte.fj{border-color:var(--red)}
 .pawns{position:absolute;inset:0;pointer-events:none;z-index:3}
 .pawns.still .pawn{transition:none}
-.pawn{position:absolute;left:0;top:0;width:var(--pw,22px);transition:transform .22s cubic-bezier(.3,.7,.4,1),width .25s ease;will-change:transform}
+.pawn{position:absolute;left:0;top:0;width:var(--pw,22px);transition:transform .15s cubic-bezier(.3,.7,.4,1),width .25s ease;will-change:transform}
 .pawn.walk svg{filter:drop-shadow(0 8px 6px rgba(0,0,0,.5))}
 .pawn svg{display:block;width:100%;height:auto;filter:drop-shadow(0 3px 2px rgba(0,0,0,.45));transform-origin:50% 100%}
 .pawn.now svg{animation:bob 1.1s ease-in-out infinite}
@@ -526,6 +526,10 @@ body.dark .board{background:repeating-linear-gradient(92deg,rgba(0,0,0,.18) 0 1p
 body.dark .cell{box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
 body.dark .mid{background:linear-gradient(rgba(12,18,40,.74),rgba(12,18,40,.74)),url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 400 400' preserveAspectRatio='xMidYMax slice'%3E%3Cdefs%3E%3ClinearGradient id='c' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23d9efff'/%3E%3Cstop offset='.55' stop-color='%23fff4de'/%3E%3Cstop offset='1' stop-color='%23ffe9c4'/%3E%3C/linearGradient%3E%3ClinearGradient id='l' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%235fd3d6'/%3E%3Cstop offset='1' stop-color='%232aa7b8'/%3E%3C/linearGradient%3E%3ClinearGradient id='d' x1='0' y1='0' x2='0' y2='1'%3E%3Cstop offset='0' stop-color='%23fbf1da'/%3E%3Cstop offset='1' stop-color='%23f1dcb0'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='400' height='400' fill='url(%23c)'/%3E%3Ccircle cx='318' cy='74' r='30' fill='%23ffd76a' opacity='.75'/%3E%3Ccircle cx='318' cy='74' r='46' fill='%23ffd76a' opacity='.18'/%3E%3Cg fill='%23fff' opacity='.8'%3E%3Cellipse cx='80' cy='70' rx='38' ry='9'/%3E%3Cellipse cx='104' cy='62' rx='22' ry='9'/%3E%3Cellipse cx='220' cy='108' rx='30' ry='7'/%3E%3C/g%3E%3Cg fill='none' stroke='%235a6b8a' stroke-width='1.6' stroke-linecap='round' opacity='.45'%3E%3Cpath d='M160 60 q5 -5 10 0 q5 -5 10 0'/%3E%3Cpath d='M188 74 q4 -4 8 0 q4 -4 8 0'/%3E%3C/g%3E%3Cpath d='M0 226 Q60 196 120 214 T250 206 T400 212 V400 H0Z' fill='%23f6e6c3'/%3E%3Cellipse cx='96' cy='238' rx='54' ry='9' fill='url(%23l)'/%3E%3Cellipse cx='292' cy='234' rx='70' ry='10' fill='url(%23l)'/%3E%3Cpath d='M0 262 Q80 226 170 252 T330 246 T400 250 V400 H0Z' fill='url(%23d)'/%3E%3Cpath d='M0 262 Q80 226 170 252 T330 246 T400 250' fill='none' stroke='%23e6cc98' stroke-width='3'/%3E%3Cellipse cx='210' cy='284' rx='84' ry='13' fill='url(%23l)'/%3E%3Cellipse cx='200' cy='280' rx='40' ry='3' fill='%23bff3ef' opacity='.7'/%3E%3Cellipse cx='52' cy='306' rx='40' ry='8' fill='url(%23l)'/%3E%3Cpath d='M0 318 Q110 284 220 314 T400 304 V400 H0Z' fill='%23f8ecd2'/%3E%3Cpath d='M0 318 Q110 284 220 314 T400 304' fill='none' stroke='%23ead3a4' stroke-width='3'/%3E%3Cellipse cx='330' cy='344' rx='56' ry='10' fill='url(%23l)'/%3E%3Cpath d='M0 360 Q120 330 250 356 T400 350 V400 H0Z' fill='%23f3dfb8'/%3E%3C/svg%3E") center bottom/cover no-repeat!important}
 body.dark .mid h2{text-shadow:none}
+button.tap{transform:translateY(2px) scale(.97);box-shadow:none;filter:brightness(.92)}
+button.wait{pointer-events:none;opacity:.7;position:relative}
+button.wait:after{content:"";position:absolute;right:10px;top:50%;width:14px;height:14px;margin-top:-7px;border-radius:50%;border:2px solid currentColor;border-right-color:transparent;animation:tapspin .6s linear infinite}
+@keyframes tapspin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -625,6 +629,9 @@ body.dark .mid h2{text-shadow:none}
 <script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
 <script async src="https://cdn.jsdelivr.net/npm/mqtt@5.10.1/dist/mqtt.min.js"></script>
 <script>
+// textura do tabuleiro: desenha o ruído uma vez só e guarda como imagem pronta (celular fraco não recalcula a cada toque)
+(()=>{try{const r=document.documentElement,v=getComputedStyle(r).getPropertyValue('--grain').trim(),m=v.match(/^url\(["']?(.*?)["']?\)$/);if(!m)return;
+  const im=new Image();im.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=140;c.getContext('2d').drawImage(im,0,0);r.style.setProperty('--grain',`url(${c.toDataURL('image/png')})`)}catch(e){}};im.src=m[1]}catch(e){}})();
 {
 // ---------- tabuleiro ----------
 const G=[null,{c:'#8d5a3b',h:50},{c:'#5fc4e8',h:50},{c:'#e0479e',h:100},{c:'#f28c28',h:100},{c:'#e03131',h:150},{c:'#f7d038',h:150},{c:'#2f9e44',h:200},{c:'#1c3f94',h:200}];
@@ -1095,7 +1102,14 @@ function startClient(code,name){
   // sem resposta nenhuma por muito tempo
   setTimeout(()=>{if(!gotState)$('lConn').textContent='Procurando a sala '+code+'… quem criou precisa estar com o jogo aberto na tela'},20000);
 }
-function send(m){if(isHost)hostHandle(m,myId);else if(conn&&conn.open)conn.send(m);else toast('Sem conexão com o banco… tentando de novo')}
+
+// toque responde na hora: o botão afunda já no dedo e fica esperando até o banco responder
+let tapBtn=null,tapAt=0,tapT=0;
+document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('button');if(b){tapBtn=b;tapAt=Date.now();b.classList.add('tap')}},{capture:true,passive:true});
+const tapUp=()=>{if(tapBtn)tapBtn.classList.remove('tap')};document.addEventListener('pointerup',tapUp,true);document.addEventListener('pointercancel',tapUp,true);
+function tapWait(){if(!tapBtn||Date.now()-tapAt>1500||isHost)return;const b=tapBtn;b.classList.add('wait');clearTimeout(tapT);tapT=setTimeout(tapClear,3000)}
+function tapClear(){clearTimeout(tapT);document.querySelectorAll('button.wait').forEach(b=>b.classList.remove('wait'))}
+function send(m){tapWait();if(isHost)hostHandle(m,myId);else if(conn&&conn.open)conn.send(m);else toast('Sem conexão com o banco… tentando de novo')}
 
 // ---------- conversa por voz: toque para ligar ou desligar o microfone ----------
 // a voz vai pelo servidor de mensagens (funciona em qualquer internet, mesmo quando os celulares não ligam direto)
@@ -1254,10 +1268,10 @@ setInterval(()=>{if(!V||V.phase!=='game'||Date.now()<rollUntil)return;let ch=fal
     if(d!==t){const fw=(t-d+40)%40;const nd=(fw>12||(p.jail&&t===10))?t:(d+1)%40;disp[p.id]=nd;st.add(p.id);ch=true;focusCell(nd,true);
       if(nd===t){const c=$('c'+t);c.classList.remove('land');void c.offsetWidth;c.classList.add('land')}}}
   if(ch)placePawns(st);
-  if(deferUI&&!isMoving()){deferUI=false;renderLog(V);renderPanel(V);renderHint(V)}},250);
+  if(deferUI&&!isMoving()){deferUI=false;renderLog(V);renderPanel(V);renderHint(V)}},170);
 
 // ---------- telas ----------
-function render(s){try{render0(s)}catch(e){console.error(e)}}
+function render(s){tapClear();try{render0(s)}catch(e){console.error(e)}}
 function render0(s){
   V=s;
   if(s.phase==='lobby'){show('lobby');$('lCode').textContent=s.code;$('lLink').textContent=location.origin+location.pathname+'?sala='+s.code;
@@ -1276,9 +1290,9 @@ function renderMid(s){
   const ct=s.players[s.turn];
   const da=s.diceAt||0;
   if(lastDice===null||da===lastDice){if(lastDice===null){lastDice=da;setDie('d1',s.dice[0]);setDie('d2',s.dice[1])}}
-  else{lastDice=da;rollUntil=Date.now()+2000;{const d3=document.querySelector('.dice3');d3.classList.add('big');clearTimeout(d3.t);d3.t=setTimeout(()=>d3.classList.remove('big'),2100)}setDie('d1',s.dice[0],true);setTimeout(()=>setDie('d2',s.dice[1],true),90);
+  else{lastDice=da;rollUntil=Date.now()+1150;{const d3=document.querySelector('.dice3');d3.classList.add('big');clearTimeout(d3.t);d3.t=setTimeout(()=>d3.classList.remove('big'),1250)}setDie('d1',s.dice[0],true);setTimeout(()=>setDie('d2',s.dice[1],true),90);
     const ds=['s1','s2'].map($);ds.forEach(d=>d.classList.add('roll'));lastDiceShow=Date.now();let n=0;
-    const iv=setInterval(()=>{ds.forEach(d=>d.textContent=1+Math.floor(Math.random()*6));if(++n>26){clearInterval(iv);ds.forEach((d,k)=>{d.classList.remove('roll');d.textContent=V.dice[k]})}},75)}
+    const iv=setInterval(()=>{ds.forEach(d=>d.textContent=1+Math.floor(Math.random()*6));if(++n>14){clearInterval(iv);ds.forEach((d,k)=>{d.classList.remove('roll');d.textContent=V.dice[k]})}},75)}
   if(!$('s1').classList.contains('roll')){$('s1').textContent=s.dice[0];$('s2').textContent=s.dice[1]}
   vLabel();
   renderHint(s);
@@ -1474,7 +1488,7 @@ function buyDlg(s){
   const key=s.rid+':'+s.diceAt+':'+s.pending.i;if(buyShown===key)return;buyShown=key;const c=B[s.pending.i];
   $('buyBd').innerHTML=deedHTML(s.pending.i,s)+`<p style="margin:0;text-align:center;font-weight:800">Você tem ${fmt(me.money)}${me.money>=c.price?' · fica com '+fmt(me.money-c.price):''}</p><button class="green big" data-b="buy">Comprar por ${fmt(c.price)}</button><button class="sec" data-b="nobuy">Não comprar</button><button class="sec sm" data-b="look" style="border:0">Fechar e olhar o tabuleiro</button>`;
   const t0=Date.now();const tick=()=>{if(buyShown!==key||!(V.pending&&V.pending.k==='buy'))return;const m=V.players.find(p=>p.id===myId);
-    if(((disp[myId]??m.pos)!==m.pos||hold[myId]!=null||!$('ovCard').classList.contains('hide'))&&Date.now()-t0<15000)return setTimeout(tick,120);setTimeout(()=>{if(buyShown===key&&V.pending&&V.pending.k==='buy')$('ovBuy').classList.remove('hide')},300)};tick();
+    if(((disp[myId]??m.pos)!==m.pos||hold[myId]!=null||!$('ovCard').classList.contains('hide'))&&Date.now()-t0<15000)return setTimeout(tick,60);setTimeout(()=>{if(buyShown===key&&V.pending&&V.pending.k==='buy')$('ovBuy').classList.remove('hide')},80)};tick();
 }
 let lastDiceShow=0;
 // cartão grande demais para a tela: diminui inteiro até caber, sem precisar arrastar
@@ -1485,7 +1499,7 @@ $('buyBd').addEventListener('click',e=>{const b=e.target.closest('button[data-b]
 function waitShowFx(s){
   const key=s.fxAt,mover=s.players.find(p=>p.id===s.fxBy);const t0=Date.now();
   const tick=()=>{if(V.fxAt!==key)return;const moving=mover&&(disp[mover.id]??mover.pos)!==mover.pos;const busy=!$('ovCard').classList.contains('hide')||!$('diceov').classList.contains('hide');
-    if((moving||busy)&&Date.now()-t0<15000)return setTimeout(tick,120);setTimeout(()=>showFx(V),moving?0:250)};tick();
+    if((moving||busy)&&Date.now()-t0<15000)return setTimeout(tick,60);setTimeout(()=>showFx(V),moving?0:120)};tick();
 }
 function cellXY(i){const c=$('c'+i);return[c.offsetLeft+c.offsetWidth/2,c.offsetTop+c.offsetHeight/2]}
 function posOf(s,pid){const p=s.players.find(q=>q.id===pid);return p?(disp[p.id]??p.pos):0}
