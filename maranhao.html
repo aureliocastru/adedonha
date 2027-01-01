@@ -396,6 +396,11 @@ body.dark .chat{background:#182033;color:#e8edf7}body.dark .chat .cm{background:
 @media (orientation:landscape) and (min-width:640px){.mbar{display:flex;flex-wrap:wrap}.mbar .saldo{flex:1 0 100%}.mbar #bTerras{flex:1;width:auto}.micb{width:44px;height:44px}.micb svg{width:24px;height:24px}}
 .talk{font-weight:800;color:var(--red);font-size:clamp(11px,2.8cqw,16px);display:flex;align-items:center;gap:4px}
 .talk:empty{display:none}
+/* balão de meta: o que falta para este jogador construir */
+.meta{display:flex;align-items:center;gap:8px;width:auto;min-height:0;max-width:min(300px,94%);margin:0;padding:6px 14px 6px 8px;border:0;border-radius:14px;background:#fff;color:var(--ink);box-shadow:0 3px 10px rgba(0,0,0,.28);font-size:13px;font-weight:700;line-height:1.2;text-align:left;pointer-events:none;visibility:hidden;opacity:0;transform:translateY(-8px);transition:opacity .25s,transform .25s,visibility 0s .25s}
+.meta.on{visibility:visible;opacity:1;transform:none;pointer-events:auto;transition:opacity .25s,transform .25s}
+.meta i{flex:none;width:8px;align-self:stretch;min-height:26px;border-radius:4px;background:var(--c)}.meta b{font-weight:800}.meta small{display:block;font-size:12px;font-weight:700;color:var(--soft);margin-top:1px}
+body.dark .meta{background:var(--pan);color:var(--ink)}
 /* centro do tabuleiro */
 .mid{background:radial-gradient(circle at 50% 38%,#fff 0%,#eef4fc 55%,#dce7f7 100%)!important;position:relative;overflow:hidden;justify-content:space-evenly!important}
 .mid:before{content:"★";position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-size:min(70cqw,90cqh);line-height:1;color:#1c3f94;opacity:.045;pointer-events:none}
@@ -805,7 +810,8 @@ const rid=()=>Math.random().toString(36).slice(2,10);
 let myId=ls.get('ad-id');if(!myId){myId=rid();ls.set('ad-id',myId)}
 let peer=null,conn=null,isHost=false,S=null,V=null,conns=new Map(),seen={},retry=0,lastState=0,lastKey='',reconnect=null,hostTick=0;
 let T3=null,tp=false; // tabuleiro em 3D e câmera em terceira pessoa
-let rollUntil=0,hold={},lastMoney=null,disp={},dlgI=-1,lastCard=null,lastDice=null,wake=null,lastFx=null,lastTurn=null,buyShown='';
+let rollUntil=0,hold={},lastMoney=null,disp={},dlgI=-1,lastCard=null,lastDice=null,wake=null,lastFx=null,lastTurn=null,buyShown='',buyFora=''; // buyFora: carta de compra que foi fechada sem decidir; só aí os botões aparecem no painel
+const buyKey=s=>s.rid+':'+s.diceAt+':'+(s.pending?s.pending.i:'');
 
 const groupOf=g=>B.map((c,i)=>c.g===g?i:-1).filter(i=>i>=0);
 const ownsGroup=(s,pid,g)=>groupOf(g).every(i=>s.owner[i]===pid);
@@ -836,9 +842,9 @@ const TUT=[
  ['#bwrap','🗺️ O tabuleiro','O seu peão anda por aqui. Toque em qualquer casa para ver de quem é, quanto custa e quanto cobra de aluguel.'],
  ['','🎰 Cada partida é diferente','Tudo muda de lugar, menos os quatro cantos, e os preços e aluguéis são <b>sorteados</b>. De vez em quando sai uma <b>notícia</b> que muda tudo. Impostos e multas vão para a <b>caixinha do Descanso</b>: quem cair lá leva!'],
  ['#pStatus','👀 De quem é a vez','Aqui aparece o nome de quem está jogando agora.'],
- ['#pAct','🎲 Jogar os dados','Na sua vez aparece aqui o botão <b>Jogar os dados</b>. Caiu numa cidade sem dono? Aqui aparecem <b>Comprar</b> e <b>Não comprar</b>. Depois, <b>Passar a vez</b>.'],
+ ['#pAct','🎲 Jogar os dados','Na sua vez aparece aqui o botão <b>Jogar os dados</b>. Caiu numa cidade sem dono? Abre a carta dela com <b>Comprar</b> e <b>Não comprar</b>. Depois, aqui, <b>Passar a vez</b>.'],
  ['.saldo','💰 Seu dinheiro','Seu saldo. Quando você ganha ou paga, aparece o valor em verde ou vermelho do lado.'],
- ['#bTerras','🏠 Minhas terras','Suas cidades. Juntou todas da mesma cor? Construa casas e hotel aqui. Também dá para vender, trocar e comprar de outros. Em <b>Jogadores</b> você vê todo mundo da partida.'],
+ ['#bTerras','🏠 Minhas terras','Suas cidades. Juntou todas da mesma cor? Construa casas e hotel aqui. Também dá para vender, trocar e comprar de outros. Em <b>Jogadores</b> você vê todo mundo da partida. De vez em quando, um balãozinho 🎯 no alto mostra o que falta para você construir.'],
  ['#bMic','🎤 Microfone','Toque <b>uma vez</b> para ligar e falar com a família. Fica ligado (vermelho) até você tocar de novo para ficar mudo.'],
  ['#bZoom','🎥 Terceira pessoa','A câmera vai para trás do peão e acompanha ele andando pelo tabuleiro. Toque de novo para ver o tabuleiro inteiro. Com os dedos dá para girar e aproximar.'],
  ['','🍀 Pronto!','Cidade de outro jogador: você paga aluguel. Passou pela Partida: ganha R$ 200. Prefeitura e Festa Junina: carta surpresa. Boa sorte!']];
@@ -1355,7 +1361,7 @@ function buildBoard(){
     const side=corner?'':i<10?' s-b':i<20?' s-l':i<30?' s-t':' s-r';
     if(c.logo)return `<div class="cell t-${c.t} brand${side}" id="c${i}" data-i="${i}" style="grid-row:${r};grid-column:${col};--lbg:${c.logo.bg}" role="button" aria-label="${esc(c.n)}"><div class="ct"><img class="lg" src="${c.logo.src}" alt="${esc(c.n)}"><span class="ob" id="o${i}"></span></div><span class="tk" id="k${i}"></span></div>`;
     return `<div class="cell t-${c.t}${corner?' corner':''}${side}${/Festa/.test(c.n)?' fj':/Prefeitura/.test(c.n)?' pf':''}" id="c${i}" data-i="${i}" style="grid-row:${r};grid-column:${col}${c.t==='p'?';--gc:'+G[c.g].c:''}" role="button" aria-label="${esc(c.n)}">${band}<div class="ct"><b>${esc(c.s)}</b>${ic}${pr}</div><span class="tk" id="k${i}"></span></div>`}).join('')
-    +`<div class="mid"><div class="stripes"><i style="background:#1c3f94"></i><i style="background:#d7263d"></i><i style="background:#fff;outline:1px solid #ddd"></i><i style="background:#111"></i></div><h2>Negócios no Maranhão</h2><div class="dice3"><div class="dwrap" id="w1"><div class="cube" id="d1">${FACES}</div><i class="dsh"></i></div><div class="dwrap" id="w2"><div class="cube" id="d2">${FACES}</div><i class="dsh"></i></div></div><div class="talk" id="mTalk"></div><div class="logs" id="mLog"></div></div><div class="pawns" id="pawns"></div>`;
+    +`<div class="mid"><div class="stripes"><i style="background:#1c3f94"></i><i style="background:#d7263d"></i><i style="background:#fff;outline:1px solid #ddd"></i><i style="background:#111"></i></div><h2>Negócios no Maranhão</h2><div class="dice3"><div class="dwrap" id="w1"><div class="cube" id="d1">${FACES}</div><i class="dsh"></i></div><div class="dwrap" id="w2"><div class="cube" id="d2">${FACES}</div><i class="dsh"></i></div></div><div class="talk" id="mTalk"></div><button class="meta" id="mMeta" aria-live="polite" title="Toque para fechar"></button><div class="logs" id="mLog"></div></div><div class="pawns" id="pawns"></div>`;
 }
 buildBoard();
 // encolhe a letra de cada casa até caber tudo (nome, preço e ícone), sem cortar nada
@@ -1494,6 +1500,29 @@ function renderMid(s){
   if(isMoving())deferUI=true;else renderLog(s);
 }
 // cartão do meio: de quem é a vez e o que fazer agora
+// ---------- metas de cada um ----------
+// cada celular calcula a meta do seu dono; as mais perto de acontecer vêm primeiro
+function metas(s){const me=s.players.find(p=>p.id===myId);if(!me||me.out)return[];const l=[],quem=i=>{const o=s.owner[i],q=o&&s.players.find(p=>p.id===o);return q?'está com '+q.name:'ainda sem dono'};
+  const lista=a=>a.map(i=>'<b>'+esc(B[i].s)+'</b>').join(' e ');
+  for(let g=1;g<G.length;g++){const gi=groupOf(g),meu=gi.filter(i=>s.owner[i]===myId),falta=gi.filter(i=>s.owner[i]!==myId);if(!meu.length)continue;
+    if(falta.length){l.push({o:falta.length===1?1:4,g,t:`Falta${falta.length>1?'m':' só'} ${lista(falta)} para construir`,d:falta.length===1?quem(falta[0]):'você já tem '+meu.map(i=>B[i].s).join(' e ')});continue}
+    const hip=gi.filter(i=>s.mort[i]);if(hip.length){l.push({o:2,g,t:`Tire ${lista(hip)} da hipoteca para construir`,d:'a cor já é toda sua'});continue}
+    const h=i=>s.houses[i]||0,mn=Math.min(...gi.map(h));if(mn>=5)continue;const i=gi.find(j=>h(j)===mn),c=hcost(i);
+    l.push({o:mn?3:0,g,t:mn===4?`Próxima meta: <b>hotel</b> em ${lista([i])}`:mn?`Próxima meta: <b>${mn+1}ª casa</b> em ${lista([i])}`:`Você já pode construir em ${lista([i])}`,d:me.money>=c?'custa '+fmt(c):'custa '+fmt(c)+' · faltam '+fmt(c-me.money)})}
+  return l.sort((a,b)=>a.o-b.o)}
+let metaN=0,metaProx=0,metaFim=0,metaVez='';
+function metaTick(){const e=$('mMeta');if(!e)return;const now=Date.now(),some=()=>{e.classList.remove('on');metaFim=0};
+  if(!V||V.phase!=='game'){metaVez='';metaProx=now+4000;some();return}
+  const ocupado=isMoving()||document.body.classList.contains('emobra')||!!document.querySelector('.ov:not(.hide),#ovT:not(.hide)')||(V.pending&&V.players[V.turn]&&V.players[V.turn].id===myId);
+  if(ocupado){if(metaFim){some();metaProx=Math.max(metaProx,now+3000)}return}
+  // começou a minha vez ou minhas terras mudaram: volta para a meta mais importante e mostra logo
+  const ct=V.players[V.turn],k=V.rid+':'+(ct&&ct.id===myId&&!V.rolled?V.round+'v':'')+':'+B.map((c,i)=>V.owner[i]===myId?i+(V.mort[i]?'h':'')+(V.houses[i]||0):'').join('');
+  if(k!==metaVez){const nova=k.split(':')[1]||k.split(':')[2]!==(metaVez.split(':')[2]||'');metaVez=k;if(nova){metaN=0;metaProx=now+500;some()}}
+  if(metaFim){if(now>=metaFim){some();metaProx=now+18000}return}
+  if(now<metaProx)return;const l=metas(V);if(!l.length){metaProx=now+3000;return}
+  const m=l[metaN++%l.length];e.style.setProperty('--c',G[m.g].c);e.innerHTML=`<i></i><span>🎯 ${m.t}<small>${esc(m.d)}</small></span>`;e.classList.add('on');metaFim=now+10000}
+setInterval(metaTick,300);
+document.addEventListener('click',e=>{if(!e.target.closest('#mMeta'))return;$('mMeta').classList.remove('on');metaFim=0;metaProx=Date.now()+18000});
 function renderLog(s){$('mLog').innerHTML=s.log.slice(-3).reverse().map(t=>`<div>${esc(t)}</div>`).join('')}
 // enquanto o peão anda (ou a carta está na tela), o painel e o texto do meio esperam ele chegar
 let deferUI=false;
@@ -1505,7 +1534,7 @@ function renderPanel(s){
   let a='';
   if(mine&&isMoving()){deferUI=true;a+=`<p class="muted" style="margin:0;font-weight:800;text-align:center;padding:10px 0">Andando…</p>`}
   else if(mine){
-    if(s.pending&&s.pending.k==='buy'){const c=B[s.pending.i];a+=`<div class="row" style="gap:8px"><button class="green big" data-a="buy" style="flex:2 1 160px">Comprar ${esc(c.s)} · ${fmt(c.price)}</button><button class="sec" data-a="nobuy" style="flex:1 1 100px">Não comprar</button></div><button class="sec sm" data-a="deed">Ver a escritura de ${esc(c.s)}</button>`}
+    if(s.pending&&s.pending.k==='buy'){const c=B[s.pending.i];if(buyFora!==buyKey(s))a+='<p class="muted" style="margin:0;font-weight:800;text-align:center;padding:10px 0">Decida na carta</p>';else a+=`<div class="row" style="gap:8px"><button class="green big" data-a="buy" style="flex:2 1 160px">Comprar ${esc(c.s)} · ${fmt(c.price)}</button><button class="sec" data-a="nobuy" style="flex:1 1 100px">Não comprar</button></div><button class="sec sm" data-a="deed">Ver a escritura de ${esc(c.s)}</button>`}
     else if(!s.rolled){
       if(me.jail){a+=`<p class="muted" style="margin:0">Você está na cadeia (tentativa ${me.jail} de 3). Se não tirar dupla na 3ª, sai de graça.</p><button class="gold big" data-a="roll">Tentar tirar dupla</button><button class="sec" data-a="payjail" ${me.money<JAILFEE?'disabled':''}>Pagar R$ 100 e sair</button>${me.jailCards?'<button class="sec" data-a="usecard">Usar habeas corpus</button>':''}`}
       else a+=`<button class="red big" data-a="roll">Jogar os dados</button>`;
@@ -1529,7 +1558,7 @@ function renderPanel(s){
   $('pList').innerHTML=s.players.map((p,k)=>`<div class="pl${p.out?' out':''}${k===s.turn?' cur':''}">${dotHTML(p)}<span class="n">${esc(p.name)}${p.id===myId?' (você)':''}</span><span class="m">${p.out?(p.left?'saiu':'faliu'):p.id===myId?fmt(p.money):''}</span><span class="w">${p.out?'':esc(B[p.pos].n)+(p.jail?' · preso':'')+' · '+B.filter((c,i)=>s.owner[i]===p.id).length+' propriedades'}${p.on?'':' · offline'}</span></div>`).join('');
   $('tHost').classList.toggle('hide',!isHost||tTab!=='jog');
 }
-$('pAct').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.dataset.a==='deed'){buyShown='';buyDlg(V);return}send({t:b.dataset.a})});
+$('pAct').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(!b)return;if(b.dataset.a==='deed'){buyShown=buyFora='';buyDlg(V);renderPanel(V);return}send({t:b.dataset.a})});
 let tTab='mine',tradeTo='';
 // na tela Minhas terras o microfone sai da barra e flutua no canto
 // ---------- conversa por texto ----------
@@ -1688,7 +1717,7 @@ function deedHTML(i,s){const c=B[i];const col=c.g?G[c.g].c:'#12306e';const dark=
 function buyDlg(s){
   const me=s.players.find(p=>p.id===myId),ct=s.players[s.turn];const pend=s.pending&&s.pending.k==='buy'&&ct&&ct.id===myId;
   if(!pend){$('ovBuy').classList.add('hide');return}
-  const key=s.rid+':'+s.diceAt+':'+s.pending.i;if(buyShown===key)return;buyShown=key;const c=B[s.pending.i];
+  const key=buyKey(s);if(buyShown===key)return;buyShown=key;const c=B[s.pending.i];
   $('buyBd').innerHTML=deedHTML(s.pending.i,s)+`<p style="margin:0;text-align:center;font-weight:800">Você tem ${fmt(me.money)}${me.money>=c.price?' · fica com '+fmt(me.money-c.price):''}</p><button class="green big" data-b="buy">Comprar por ${fmt(c.price)}</button><button class="sec" data-b="nobuy">Não comprar</button><button class="sec sm" data-b="look" style="border:0">Fechar e olhar o tabuleiro</button>`;
   let andou=false;const t0=Date.now();const tick=()=>{if(buyShown!==key||!(V.pending&&V.pending.k==='buy'))return;const m=V.players.find(p=>p.id===myId);
     if(((disp[myId]??m.pos)!==m.pos||hold[myId]!=null||!$('ovCard').classList.contains('hide'))&&Date.now()-t0<15000){andou=true;return setTimeout(tick,60)}setTimeout(()=>{if(buyShown===key&&V.pending&&V.pending.k==='buy')$('ovBuy').classList.remove('hide')},andou?PAUSA:80)};tick();
@@ -1698,7 +1727,8 @@ let lastDiceShow=0;
 function fitDlg(ov){const d=ov.querySelector('.dlg');if(!d||ov.classList.contains('hide'))return;d.style.zoom='';
   requestAnimationFrame(()=>{const avail=innerHeight-20,hh=d.scrollHeight;if(hh>avail+1)d.style.zoom=Math.max(.5,avail/hh*.98).toFixed(3)})}
 for(const id of['ovDlg','ovBuy']){const ov=$(id);const f=()=>fitDlg(ov);new MutationObserver(f).observe(ov,{attributes:true,attributeFilter:['class']});new MutationObserver(f).observe(ov.querySelector('.dlg'),{childList:true,subtree:true});addEventListener('resize',f)}
-$('buyBd').addEventListener('click',e=>{const b=e.target.closest('button[data-b]');if(!b)return;$('ovBuy').classList.add('hide');if(b.dataset.b!=='look')send({t:b.dataset.b})});
+$('buyBd').addEventListener('click',e=>{const b=e.target.closest('button[data-b]');if(!b)return;$('ovBuy').classList.add('hide');const k=buyKey(V),volta=()=>{if(V&&V.pending&&V.pending.k==='buy'&&buyKey(V)===k){buyFora=k;renderPanel(V)}};
+  if(b.dataset.b==='look')volta();else{send({t:b.dataset.b});setTimeout(volta,2500)}}); // se a resposta se perder na conexão, os botões voltam no painel
 function waitShowFx(s){
   const key=s.fxAt,mover=s.players.find(p=>p.id===s.fxBy);const t0=Date.now();let andou=false;
   const tick=()=>{if(V.fxAt!==key)return;const moving=mover&&(disp[mover.id]??mover.pos)!==mover.pos;const busy=!$('ovCard').classList.contains('hide')||!$('diceov').classList.contains('hide');
