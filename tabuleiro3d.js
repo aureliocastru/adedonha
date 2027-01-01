@@ -137,7 +137,8 @@ function enfeitesMapa(B) {
 
 // ---------- desenho das casas (textura) ----------
 const PX = 3072 / 13;
-function pintaTabuleiro(cv, B, G, logos) {
+// tp = terceira pessoa: nomes grandes, sempre de pé para quem anda, na metade de trás da casa (o peão para na da frente)
+function pintaTabuleiro(cv, B, G, logos, tp) {
   const c = cv.getContext('2d'), L = cv.width; c.setTransform(1, 0, 0, 1, 0, 0); c.fillStyle = '#6b4222'; c.fillRect(0, 0, L, L);
   const fonte = (n, f = 'Nunito') => `800 ${n}px "${f}",sans-serif`;
   // escreve cabendo na largura; quebra em duas linhas quando ajuda
@@ -153,25 +154,27 @@ function pintaTabuleiro(cv, B, G, logos) {
     const [x, z] = lugar(i), canto = i % 10 === 0, lado = Math.floor(i / 10) % 4;
     c.save(); c.translate((x + 6.5) * PX, (z + 6.5) * PX);
     // quadro de leitura: w = comprimento na direção em que se lê, h = o outro lado. Em cima e embaixo o nome fica deitado, como no tabuleiro plano
-    const w = 2 * PX, h = canto ? 2 * PX : PX; if (!canto) c.rotate(lado === 0 ? -PI / 2 : lado === 2 ? PI / 2 : 0);
+    const w = 2 * PX, h = canto ? 2 * PX : PX; if (!canto || tp) c.rotate(lado === 0 ? -PI / 2 : lado === 2 ? PI / 2 : tp && lado === 3 ? PI : 0);
     const g = 5, dentro = lado === 0 || lado === 1 ? 1 : -1; // de que lado fica a faixa de cor (o lado de dentro do tabuleiro)
     c.beginPath(); c.roundRect(-w / 2 + g, -h / 2 + g, w - 2 * g, h - 2 * g, 12); c.clip();
     c.fillStyle = cell.logo ? cell.logo.bg : cell.t === 'card' && /Festa/.test(cell.n) ? '#ffe3c9' : FUNDO[cell.t]; c.fillRect(-w / 2, -h / 2, w, h);
-    const s = lado === 2 ? 1 : dentro; // no lado de cima a leitura desce, e o lado de dentro fica à direita
+    const s = lado === 2 || tp ? 1 : dentro; // no lado de cima a leitura desce, e o lado de dentro fica à direita
     if (canto) {
       const ic = { go: '#2f9e44', jail: '#3a435c', free: '#b8860b', gojail: '#c92a2a' }[cell.t];
       if (cell.t === 'go' || cell.t === 'free') { c.globalAlpha = .28; c.fillStyle = '#fff'; for (let k = 0; k < 12; k++) { c.beginPath(); c.moveTo(0, 0); c.arc(0, 0, w, k * PI / 6, k * PI / 6 + PI / 12); c.fill() } c.globalAlpha = 1 }
-      const fora = lado === 0 || lado === 1 ? 1 : -1;
-      escreve(cell.s, 0, fora * h * .3, w * .86, 62, ic, 'Baloo 2');
-      if (cell.t === 'go') escreve('R$ 200', 0, h * .08, w * .6, 50, '#1b5e2a', 'Baloo 2');
+      const fora = tp || lado === 0 || lado === 1 ? 1 : -1;
+      escreve(cell.s, 0, fora * h * (tp ? .33 : .3), w * .86, tp ? 84 : 62, ic, 'Baloo 2');
+      if (cell.t === 'go' && !tp) escreve('R$ 200', 0, h * .08, w * .6, 50, '#1b5e2a', 'Baloo 2');
     } else if (cell.logo) {
-      const im = logos[cell.n]; if (im) { const r = (im.naturalWidth || 200) / (im.naturalHeight || 100), W = Math.min(w * .84, h * .8 * r); c.drawImage(im, -W / 2, -W / r / 2, W, W / r) }
+      const im = logos[cell.n]; if (im) { const r = (im.naturalWidth || 200) / (im.naturalHeight || 100), W = Math.min(w * (tp ? .7 : .84), h * (tp ? .52 : .8) * r); c.drawImage(im, -W / 2 - (tp ? w * .08 : 0), (tp ? h * .2 : 0) - W / r / 2, W, W / r) }
     } else if (cell.t === 'p') {
       const fx = w * .2; c.fillStyle = G[cell.g].c; c.fillRect(s > 0 ? w / 2 - fx : -w / 2, -h / 2, fx, h); c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(s > 0 ? w / 2 - fx : -w / 2, -h / 2, fx, h * .45);
       c.fillStyle = 'rgba(0,0,0,.28)'; c.fillRect(s > 0 ? w / 2 - fx - 3 : -w / 2 + fx, -h / 2, 4, h);
-      const mx = -s * fx / 2, n = escreve(cell.s, mx, -h * .12, w * .7, 60); escreve('R$ ' + cell.price, mx, h * (n > 1 ? .33 : .25), w * .5, 42, '#7a5a1e');
+      const mx = -s * fx / 2; if (tp) { escreve(cell.s, mx - w * .02, h * .2, w * .64, cell.s.includes(' ') ? 62 : 84); c.restore(); return }
+      const n = escreve(cell.s, mx, -h * .12, w * .7, 60); escreve('R$ ' + cell.price, mx, h * (n > 1 ? .33 : .25), w * .5, 42, '#7a5a1e');
     } else {
-      const mx = -s * w * .1; escreve(cell.s, mx, cell.amt || cell.t === 'r' ? -h * .12 : -h * .05, w * .7, 54, cell.t === 'tax' ? '#a61e1e' : '#12306e');
+      const mx = -s * w * .1; if (tp) { escreve(cell.s, mx, h * .2, w * .74, cell.s.includes(' ') ? 62 : 84, cell.t === 'tax' ? '#a61e1e' : '#12306e'); c.restore(); return }
+      escreve(cell.s, mx, cell.amt || cell.t === 'r' ? -h * .12 : -h * .05, w * .7, 54, cell.t === 'tax' ? '#a61e1e' : '#12306e');
       if (cell.amt) escreve('R$ ' + cell.amt, mx, h * .28, w * .5, 44, '#a61e1e'); else if (cell.price) escreve('R$ ' + cell.price, mx, h * .28, w * .5, 42, '#7a5a1e'); else escreve('?', mx, h * .3, w * .3, 60, cell.n === 'Prefeitura' ? '#1c7ed6' : '#d7263d', 'Baloo 2');
     }
     c.restore();
@@ -203,7 +206,19 @@ export async function criar({ canvas, B, G, aoTocar }) {
   const mar = new T.Mesh(new T.CircleGeometry(120, 48), new T.MeshStandardMaterial({ color: '#1ba6c4', roughness: .35, metalness: .05 })); mar.rotation.x = -PI / 2; mar.position.y = -.35; cena.add(mar);
   const disco = (r, cor, y, op = 1, ruga = .5) => { const s = new T.Shape(), n = 72; for (let k = 0; k <= n; k++) { const a = k / n * PI * 2, q = r * (1 + .035 * Math.sin(a * 5 + r) + .025 * Math.sin(a * 9)); const f = Math.pow(Math.pow(Math.abs(Math.cos(a)), 5) + Math.pow(Math.abs(Math.sin(a)), 5), -1 / 5); k ? s.lineTo(Math.cos(a) * q * f, Math.sin(a) * q * f) : s.moveTo(q * f, 0) } const m = new T.Mesh(new T.ShapeGeometry(s), new T.MeshStandardMaterial({ color: cor, roughness: .95, transparent: op < 1, opacity: op })); m.rotation.x = -PI / 2; m.position.y = y; m.receiveShadow = true; cena.add(m) };
   disco(11.6, '#5fd6dc', -.33, .55); disco(10.5, '#dff7f5', -.31, .75); disco(10.1, '#f0d9a4', -.29); disco(9, '#f6e5bb', -.27);
-  const vc = new T.MeshStandardMaterial({ vertexColors: true, roughness: .75 }), malha = (g, m = vc) => { const x = new T.Mesh(g, m); x.castShadow = x.receiveShadow = true; cena.add(x); return x };
+  // nada tampa a visão: o que fica entre a câmera e o peão (ou a obra), ou colado na câmera, some aos poucos
+  const corte = { uP: { value: new T.Vector3(0, 0, -1) }, uR: { value: 0 }, uN: { value: 0 }, uM: { value: .5 }, uY: { value: TOPO + .2 } };
+  const some = m => {
+    m.onBeforeCompile = h => {
+      Object.assign(h.uniforms, corte);
+      h.vertexShader = 'varying vec3 vCt;varying float vCy;\n' + h.vertexShader.replace('#include <project_vertex>', '#include <project_vertex>\nvCt=mvPosition.xyz;vec4 wCt=vec4(transformed,1.);\n#ifdef USE_INSTANCING\nwCt=instanceMatrix*wCt;\n#endif\nvCy=(modelMatrix*wCt).y;');
+      h.fragmentShader = 'varying vec3 vCt;varying float vCy;uniform vec3 uP;uniform float uR;uniform float uN;uniform float uM;uniform float uY;\n' + h.fragmentShader.replace('#include <clipping_planes_fragment>', `#include <clipping_planes_fragment>
+        if(uR>0.&&vCy>uY){float L=length(uP);vec3 e=uP/L;float s=dot(vCt,e),f=smoothstep(uN*.75,uN,length(vCt));if(s<L-uM)f=min(f,smoothstep(uR*.7,uR,length(vCt-e*s)));
+        if(f<fract(52.98*fract(dot(gl_FragCoord.xy,vec2(.0671,.00584))))+.001)discard;}`);
+    };
+    m.customProgramCacheKey = () => 'some'; return m;
+  };
+  const vc = some(new T.MeshStandardMaterial({ vertexColors: true, roughness: .75 })), malha = (g, m = vc) => { const x = new T.Mesh(g, m); x.castShadow = x.receiveShadow = true; cena.add(x); return x };
   const madeira = [[caixa(13.7, .5, 13.7), '#7a4a26', mat(0, .02, 0)]];
   for (const k of [-1, 1]) { madeira.push([caixa(13.9, .2, .32), '#9a6336', mat(0, .28, k * 6.72)], [caixa(.32, .2, 13.9), '#9a6336', mat(k * 6.72, .28, 0)]); for (const q of [-1, 1]) madeira.push([bola(.27), '#ffcf3f', mat(k * 6.72, .4, q * 6.72)]) }
   malha(junta(madeira));
@@ -227,18 +242,16 @@ export async function criar({ canvas, B, G, aoTocar }) {
 
   // ---------- peças que mudam: donos, casas, hotéis, placas das empresas ----------
   const casas = CORES_CASA.map(c => new T.InstancedMesh(junta(modeloCasa(...c)), vc, 22)), hoteis = new T.InstancedMesh(junta(modeloHotel()), vc, 22);
-  const letreiro = new T.InstancedMesh(new T.PlaneGeometry(.5, .17), new T.MeshBasicMaterial({ map: tela(384, 130, (c, w, h) => { c.fillStyle = '#14213d'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffcf3f'; c.lineWidth = 8; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = '#ffcf3f'; c.textAlign = 'center'; c.font = '800 66px "Baloo 2",sans-serif'; c.fillText('HOTEL', w / 2, 72); c.font = '30px sans-serif'; c.fillText('★★★★★', w / 2, 110) }) }), 22); letreiro.geometry.translate(0, .8, .075);
+  const letreiro = new T.InstancedMesh(new T.PlaneGeometry(.5, .17), some(new T.MeshBasicMaterial({ map: tela(384, 130, (c, w, h) => { c.fillStyle = '#14213d'; c.fillRect(0, 0, w, h); c.strokeStyle = '#ffcf3f'; c.lineWidth = 8; c.strokeRect(6, 6, w - 12, h - 12); c.fillStyle = '#ffcf3f'; c.textAlign = 'center'; c.font = '800 66px "Baloo 2",sans-serif'; c.fillText('HOTEL', w / 2, 72); c.font = '30px sans-serif'; c.fillText('★★★★★', w / 2, 110) }) })), 22); letreiro.geometry.translate(0, .8, .075);
   for (const m of [...casas, hoteis]) { m.castShadow = true; m.receiveShadow = true } for (const m of [...casas, hoteis, letreiro]) { m.frustumCulled = false; m.count = 0; cena.add(m) }
   const moldura = tela(128, 256, (c, w, h) => { c.fillStyle = 'rgba(255,255,255,.2)'; c.fillRect(0, 0, w, h); c.strokeStyle = '#fff'; c.lineWidth = 16; c.strokeRect(11, 11, w - 22, h - 22) });
   const gBand = junta([[cil(.018, .018, .72, 6), '#fff', mat(0, .36, 0)], [bola(.035, 8, 6), '#ffcf3f', mat(0, .73, 0)]]), gPano = caixa(.3, .2, .015); gPano.translate(.16, .6, 0);
   const posse = B.map((_, i) => {
     const [x, z] = lugar(i), g = new T.Group(); g.position.set(x, TOPO, z); g.rotation.y = giro(i); g.visible = false;
     const q = new T.Mesh(new T.PlaneGeometry(.98, 1.98), new T.MeshBasicMaterial({ map: moldura, transparent: true, depthWrite: false })); q.rotation.x = -PI / 2; q.position.y = .012;
-    const h = new T.Mesh(gBand, vc), p = new T.Mesh(gPano, new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: .8 })); for (const m of [h, p]) { m.position.set(-.4, 0, .86); m.castShadow = true }
+    const h = new T.Mesh(gBand, vc), p = new T.Mesh(gPano, some(new T.MeshStandardMaterial({ side: T.DoubleSide, roughness: .8 }))); for (const m of [h, p]) { m.position.set(-.4, 0, .86); m.castShadow = true }
     g.add(q, h, p); cena.add(g); return { g, q, p };
   });
-  const selo = { 2: null, .5: null }; selo[2] = tela(128, 64, c => { c.fillStyle = '#14804a'; c.beginPath(); c.roundRect(2, 2, 124, 60, 18); c.fill(); c.fillStyle = '#fff'; c.font = '800 42px Nunito,sans-serif'; c.textAlign = 'center'; c.fillText('▲ 2×', 64, 47) }); selo[.5] = tela(128, 64, c => { c.fillStyle = '#b3261e'; c.beginPath(); c.roundRect(2, 2, 124, 60, 18); c.fill(); c.fillStyle = '#fff'; c.font = '800 42px Nunito,sans-serif'; c.textAlign = 'center'; c.fillText('▼ ½', 64, 47) });
-  const selos = B.map((_, i) => { const [x, z] = lugar(i), s = new T.Sprite(new T.SpriteMaterial({ map: selo[2] })); s.position.set(x * .86, TOPO + .85, z * .86); s.scale.set(.8, .4, 1); s.visible = false; cena.add(s); return s });
   const placas = new T.Group(); cena.add(placas);
   const poste = junta([[cil(.025, .025, .34, 6), '#5d6680', mat(-.3, .17, 0)], [cil(.025, .025, .34, 6), '#5d6680', mat(.3, .17, 0)], [caixa(.86, .42, .05), '#3a435c', mat(0, .5, 0)]]);
 
@@ -251,7 +264,9 @@ export async function criar({ canvas, B, G, aoTocar }) {
     const in2 = new T.Group(); in2.add(corpo, cab); g.add(in2); cena.add(g); const [x, z] = lugar(d.casa); g.position.set(x, TOPO, z);
     return { g, in2, cab, m, casa: d.casa, de: g.position.clone(), para: g.position.clone(), t0: 0, dur: 1, alto: 0, fk: '', rosto: null };
   }
-  const vaga = (d) => { const [x, z] = lugar(d.casa), a = giro(d.casa), canto = d.casa % 10 === 0, n = d.n, k = d.k, lx = canto ? .35 + (k % 3 - 1) * .42 * (n > 1 ? 1 : 0) : n > 1 ? (k % 2 ? .24 : -.24) : 0, lz = canto ? .1 + (n > 3 ? Math.floor(k / 3) * .5 : 0) : n > 2 ? .62 - Math.floor(k / 2) * .5 : .35; return new T.Vector3(x + lx * Math.cos(a) + lz * Math.sin(a), TOPO, z - lx * Math.sin(a) + lz * Math.cos(a)) };
+  const vaga = (d) => {
+    if (terceira && d.casa % 10) { const [x, z] = lugar(d.casa), a = giro(d.casa), lx = -.27, lz = .2 + (d.k - (d.n - 1) / 2) * Math.min(.5, 1.3 / d.n); return new T.Vector3(x + lx * Math.cos(a) + lz * Math.sin(a), TOPO, z - lx * Math.sin(a) + lz * Math.cos(a)) }
+    const [x, z] = lugar(d.casa), a = giro(d.casa), canto = d.casa % 10 === 0, n = d.n, k = d.k, lx = canto ? .35 + (k % 3 - 1) * .42 * (n > 1 ? 1 : 0) : n > 1 ? (k % 2 ? .24 : -.24) : 0, lz = canto ? .1 + (n > 3 ? Math.floor(k / 3) * .5 : 0) : n > 2 ? .62 - Math.floor(k / 2) * .5 : .35; return new T.Vector3(x + lx * Math.cos(a) + lz * Math.sin(a), TOPO, z - lx * Math.sin(a) + lz * Math.cos(a)) };
 
   // ---------- dados ----------
   const PINTA = { 1: [5], 2: [1, 9], 3: [1, 5, 9], 4: [1, 3, 7, 9], 5: [1, 3, 5, 7, 9], 6: [1, 3, 4, 6, 7, 9] };
@@ -265,17 +280,18 @@ export async function criar({ canvas, B, G, aoTocar }) {
   let terceira = false, foco = null, W = 1, H = 1, zoom = 1, giroU = 0, giro3 = 0, mexeu = 0, panX = 0, panZ = 0, ligada = false, quadro = null, ang = PI / 2;
   const alvo = new T.Vector3(), olho = new T.Vector3(), cAlvo = new T.Vector3(0, 0, .4), cOlho = new T.Vector3(0, 19, 13), v = new T.Vector3();
   // acha a distância em que o tabuleiro inteiro cabe na tela, descontando os avisos de cima
+  const folga = () => W / H < 1 ? 0 : Math.min(110, W * .08);
   function enquadra() {
     const el = W / H < 1 ? 1.08 : .86, d0 = new T.Vector3(0, Math.sin(el), Math.cos(el)), c = new T.PerspectiveCamera(cam.fov, W / H, .1, 200), topo = W / H < 1 ? 1 - 2 * Math.min(.3, 104 / H) : .93; let d = 20, tz = 0;
     for (let k = 0; k < 40; k++) {
       c.position.copy(d0).multiplyScalar(d); c.position.z += tz; c.lookAt(0, 0, tz); c.updateMatrixWorld();
       let mx = 0, a = 9, b = -9; for (const x of [-6.9, 6.9]) for (const z of [-6.9, 6.9]) { v.set(x, .3, z).project(c); mx = Math.max(mx, Math.abs(v.x)); a = Math.min(a, v.y); b = Math.max(b, v.y) }
-      const meio = (a + b) / 2, quer = (topo - .97) / 2; tz -= (meio - quer) * d * .25; d *= lerp(1, Math.max(mx / .985, (b - a) / (topo + .97)), .6);
+      const meio = (a + b) / 2, quer = (topo - .97) / 2; tz -= (meio - quer) * d * .25; d *= lerp(1, Math.max(mx / (.985 - 2 * folga() / W), (b - a) / (topo + .97)), .6);
     }
     quadro = { d0, d, tz };
   }
   // deitado, o tabuleiro vai um pouco para a direita e os avisos ficam na esquerda
-  const desloca = () => { if (!terceira && W / H >= 1) cam.setViewOffset(W, H, -Math.min(110, W * .13), 0, W, H); else cam.clearViewOffset() };
+  const desloca = () => { if (!terceira && W / H >= 1) cam.setViewOffset(W, H, -folga(), 0, W, H); else cam.clearViewOffset() };
   function miraCamera(dt, seco) {
     // no close, nada na frente da obra: some o peão parado nela e as placas das empresas
     placas.visible = !close; for (const p of peoes.values()) p.g.visible = !(close && p.casa === close.i);
@@ -285,22 +301,24 @@ export async function criar({ canvas, B, G, aoTocar }) {
       const p = peoes.get(foco), pos = p.g.position, i = p.casa, [ax, az] = lugar(i), [bx, bz] = lugar((i + 1) % 40), [dx, dz] = lugar((i + 2) % 40);
       const q = Math.atan2((bx + dx) / 2 - ax, (bz + dz) / 2 - az); let df = (q - ang) % (2 * PI); if (df > PI) df -= 2 * PI; if (df < -PI) df += 2 * PI; ang += seco ? df : df * amort(3.2, dt);
       if (performance.now() - mexeu > 3500) giro3 *= 1 - amort(2, dt);
-      const a = ang + giro3, perto = 3.1 / Math.sqrt(zoom) * (W / H < 1 ? 1.12 : 1);
+      const a = ang + giro3, longe = (W / H < 1 ? 1.1 : 1) / Math.sqrt(zoom), perto = 4.1 * longe;
       // levemente para o lado de fora, para as casas e a cidade aparecerem à direita do peão
-      olho.set(pos.x - Math.sin(a) * perto + Math.cos(a) * .35, TOPO + 1.95, pos.z - Math.cos(a) * perto - Math.sin(a) * .35);
-      alvo.set(pos.x + Math.sin(a) * 1.5, TOPO + .45, pos.z + Math.cos(a) * 1.5);
+      olho.set(pos.x - Math.sin(a) * perto + Math.cos(a) * .35, TOPO + 4.7 * longe, pos.z - Math.cos(a) * perto - Math.sin(a) * .35);
+      alvo.set(pos.x + Math.sin(a) * .9, TOPO + .3, pos.z + Math.cos(a) * .9);
     } else {
       if (!quadro) enquadra(); const d = quadro.d / zoom; v.copy(quadro.d0).applyAxisAngle(new T.Vector3(0, 1, 0), giroU);
       alvo.set(panX + Math.sin(giroU) * quadro.tz, 0, panZ + Math.cos(giroU) * quadro.tz); olho.copy(v).multiplyScalar(d).add(alvo);
     }
     // indo para um peão longe, a câmera passa por cima em vez de atravessar o tabuleiro
     const vai = Math.hypot(cOlho.x - olho.x, cOlho.z - olho.z); if (!seco && (terceira || close) && vai > 2.5) olho.y += Math.min(4, (vai - 2.5) * .7);
-    const k = seco ? 1 : amort(close ? 4.6 : terceira ? 5 : 4.2, dt); cOlho.lerp(olho, k); cAlvo.lerp(alvo, k); cam.position.copy(cOlho); cam.lookAt(cAlvo);
+    const k = seco ? 1 : amort(close ? 4.6 : terceira ? 5 : 4.2, dt); cOlho.lerp(olho, k); cAlvo.lerp(alvo, k); cam.position.copy(cOlho); cam.lookAt(cAlvo); cam.updateMatrixWorld();
+    const pf = terceira && foco && peoes.get(foco); corte.uR.value = close ? .5 : pf ? .85 : 0; corte.uN.value = close ? .7 : 2.6; corte.uM.value = close ? .55 : .35;
+    if (close) corte.uP.value.copy(close.p).setY(TOPO + .3).applyMatrix4(cam.matrixWorldInverse); else if (pf) corte.uP.value.copy(pf.g.position).setY(TOPO + .5).applyMatrix4(cam.matrixWorldInverse);
     return cOlho.distanceTo(olho) + cAlvo.distanceTo(alvo) + Math.abs(terceira ? giro3 : 0) > .004;
   }
 
   // ---------- obra: câmera perto e a construção subindo ----------
-  let close = null, lista3 = [], enfMapa = null;
+  let close = null, lista3 = [], enfMapa = null, pintado = false;
   const pTex = tela(64, 64, c => { const g = c.createRadialGradient(32, 32, 1, 32, 32, 31); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64) }), pq = tela(8, 8, c => { c.fillStyle = '#fff'; c.fillRect(0, 0, 8, 8) });
   const graos = [...Array(34)].map((_, k) => { const s = new T.Sprite(new T.SpriteMaterial({ map: k < 14 ? pTex : pq, transparent: true, depthWrite: false })); s.visible = false; cena.add(s); return s });
   const local = (i, lx, lz, y = 0) => { const [x, z] = lugar(i), g = giro(i); return new T.Vector3(x + lx * Math.cos(g) + lz * Math.sin(g), TOPO + y, z - lx * Math.sin(g) + lz * Math.cos(g)) };
@@ -323,6 +341,19 @@ export async function criar({ canvas, B, G, aoTocar }) {
   // ---------- desenha só quando algo muda, para não gastar bateria ----------
   let ate = 0, rodando = false, ult = 0, lentos = 0, sombra = true;
   const acorda = (ms = 400) => { ate = Math.max(ate, performance.now() + ms); if (!rodando && ligada) { rodando = true; ult = 0; requestAnimationFrame(passo) } };
+  // na terceira pessoa os dados rolam presos na frente da câmera e por cima de tudo: nunca ficam escondidos nem para trás
+  let telaT = 0; const incl = new T.Quaternion().setFromAxisAngle(new T.Vector3(1, 0, 0), .95), qv = new T.Quaternion();
+  const modoDado = on => { for (const m of mDado) { m.depthTest = !on; m.transparent = on; m.needsUpdate = true } for (const d of dados) { d.m.renderOrder = on ? 20 : 0; d.m.castShadow = !on; d.m.visible = !on } telaT = 0 };
+  function dadosNaTela(agora) {
+    if (!terceira) return false; if (!telaT || close) { for (const d of dados) d.m.visible = false; return false }
+    const p = foco && peoes.get(foco); if (p && agora < p.t0 + p.dur) telaT = Math.max(telaT, agora - 2000);
+    const t = agora - telaT, some = Math.min(1, Math.max(0, (t - 2700) / 250)); if (some >= 1) { telaT = 0; for (const d of dados) d.m.visible = false; return false }
+    dados.forEach((d, k) => {
+      const q = Math.min(1, Math.max(0, (agora - d.t1) / 950)), u = 1 - q, alt = Math.tan(cam.fov * PI / 360) * 4; d.m.visible = true; d.m.scale.setScalar(.62 * (1 - some) + .001);
+      v.set((k ? .46 : -.46) + u * u * 2.2, -alt * .6 + Math.abs(Math.cos(q * PI * 2.5)) * u * u * 1.7, -4); d.m.position.copy(v.applyMatrix4(cam.matrixWorld));
+      qv.setFromAxisAngle(d.eixo, u * u * 15); d.m.quaternion.copy(cam.quaternion).multiply(incl).multiply(qv).multiply(d.fim);
+    }); return true;
+  }
   function passo(t) {
     if (!ligada) { rodando = false; return }
     const dt = ult ? Math.min(.06, (t - ult) / 1000) : .016;
@@ -333,10 +364,10 @@ export async function criar({ canvas, B, G, aoTocar }) {
       const k = Math.min(1, (agora - p.t0) / p.dur), e = k * k * (3 - 2 * k); if (k < 1) vivo = true;
       p.g.position.lerpVectors(p.de, p.para, e); p.g.position.y += Math.sin(k * PI) * p.alto; const q = k < 1 ? Math.sin(k * PI) : 0; p.in2.scale.set(1 - q * .08, 1 + q * .12, 1 - q * .08); p.in2.rotation.z = q * .12 * (p.passo % 2 ? 1 : -1);
     }
-    for (const d of dados) { const k = Math.min(1, (agora - d.t0) / 1050); if (d.t0 && k < 1) { vivo = true; const r = 1 - k; d.m.position.lerpVectors(d.de, d.base, 1 - r * r); d.m.position.y = d.base.y + Math.abs(Math.cos(k * PI * 2.5)) * r * r * 2.6; d.m.quaternion.setFromAxisAngle(d.eixo, r * r * 15).multiply(d.fim) } else if (d.t0) { d.t0 = 0; d.m.position.copy(d.base); d.m.quaternion.copy(d.fim); vivo = true } }
+    if (!terceira) for (const d of dados) { const k = Math.min(1, (agora - d.t0) / 1050); if (d.t0 && k < 1) { vivo = true; const r = 1 - k; d.m.position.lerpVectors(d.de, d.base, 1 - r * r); d.m.position.y = d.base.y + Math.abs(Math.cos(k * PI * 2.5)) * r * r * 2.6; d.m.quaternion.setFromAxisAngle(d.eixo, r * r * 15).multiply(d.fim) } else if (d.t0) { d.t0 = 0; d.m.position.copy(d.base); d.m.quaternion.copy(d.fim); vivo = true } }
     const f = foco && peoes.get(foco); if (f) { anel.visible = true; anel.position.set(f.g.position.x, TOPO + .025, f.g.position.z) } else anel.visible = false;
     if (close) { vivo = true; poeCasas(agora); poeira(agora); if (agora - close.t0 > 2900) { close = null; poeCasas(agora); poeira(agora) } }
-    if (miraCamera(dt)) vivo = true;
+    if (miraCamera(dt)) vivo = true; if (dadosNaTela(agora)) vivo = true;
     if (sombra) R.shadowMap.needsUpdate = true; R.render(cena, cam);
     if (vivo || agora < ate) requestAnimationFrame(passo); else rodando = false;
   }
@@ -367,10 +398,10 @@ export async function criar({ canvas, B, G, aoTocar }) {
     // as casas mudaram de lugar: pinta tudo de novo e põe as placas das empresas
     mapa() {
       if (enfMapa) { cena.remove(enfMapa); enfMapa.geometry.dispose() } enfMapa = malha(junta(enfeitesMapa(B)));
-      pintaTabuleiro(cv, B, G, logos); tex.needsUpdate = true;
+      pintaTabuleiro(cv, B, G, logos, terceira); tex.needsUpdate = true; pintado = true;
       placas.traverse(o => { if (o.userData.tx) { o.material.map.dispose(); o.material.dispose() } }); placas.clear();
       B.forEach((c, i) => { if (!c.logo || !logos[c.n]) return; const [x, z] = lugar(i), g = new T.Group(); g.position.set(x, TOPO, z); g.rotation.y = giro(i); const p = new T.Mesh(poste, vc); p.position.z = -.84; p.castShadow = true;
-        const im = logos[c.n], t = tela(256, 128, (k, w, h) => { k.fillStyle = c.logo.bg; k.fillRect(0, 0, w, h); const r = (im.naturalWidth || 200) / (im.naturalHeight || 100), L = Math.min(w * .9, h * .86 * r); k.drawImage(im, (w - L) / 2, (h - L / r) / 2, L, L / r) }), m = new T.MeshStandardMaterial({ map: t, roughness: .6 });
+        const im = logos[c.n], t = tela(256, 128, (k, w, h) => { k.fillStyle = c.logo.bg; k.fillRect(0, 0, w, h); const r = (im.naturalWidth || 200) / (im.naturalHeight || 100), L = Math.min(w * .9, h * .86 * r); k.drawImage(im, (w - L) / 2, (h - L / r) / 2, L, L / r) }), m = some(new T.MeshStandardMaterial({ map: t, roughness: .6 }));
         for (const k of [1, -1]) { const f = new T.Mesh(new T.PlaneGeometry(.8, .36), m); f.position.set(0, .5, -.84 + k * .028); if (k < 0) f.rotation.y = PI; f.userData.tx = 1; g.add(f) } g.add(p); placas.add(g) });
       acorda();
     },
@@ -379,7 +410,6 @@ export async function criar({ canvas, B, G, aoTocar }) {
       lista3 = lista;
       lista.forEach((e, i) => {
         const q = posse[i]; q.g.visible = !!e.dono; if (e.dono) { q.q.material.color.set(e.hip ? '#555' : e.dono); q.p.material.color.set(e.dono); q.p.visible = !e.hip }
-        const s = selos[i]; s.visible = !!e.selo; if (e.selo) { const m = e.selo > 1 ? selo[2] : selo[.5]; if (s.material.map !== m) s.material.map = m }
       });
       poeCasas(performance.now()); acorda();
     },
@@ -391,7 +421,7 @@ export async function criar({ canvas, B, G, aoTocar }) {
       for (const d of lista) {
         tem.add(d.id); let p = peoes.get(d.id); if (!p) { p = novoPeao(d); p.passo = 0; peoes.set(d.id, p); p.para = vaga(d); p.de.copy(p.para) }
         const fk = d.rosto ? d.rosto.length + d.rosto.slice(-12) : ''; if (fk !== p.fk) { p.fk = fk; if (p.rosto) { p.in2.remove(p.rosto); p.rosto = null; p.cab.visible = true } if (fk) carregaRosto(d.rosto).then(t => { if (!t || p.fk !== fk) return; const s = new T.Sprite(new T.SpriteMaterial({ map: t })); s.position.y = .84; s.scale.setScalar(.56); p.rosto = s; p.cab.visible = false; p.in2.add(s); acorda() }) }
-        const para = vaga(d); if (para.distanceToSquared(p.para) > 1e-5) { const longe = para.distanceTo(p.g.position); p.de.copy(p.g.position); p.de.y = TOPO; p.para = para; p.t0 = agora; p.passo++; p.dur = longe > 3 ? 700 : passoMs; p.alto = longe > 3 ? 2.2 : p.casa === d.casa ? .08 : .42 } p.casa = d.casa;
+        p.d = d; const para = vaga(d); if (para.distanceToSquared(p.para) > 1e-5) { const longe = para.distanceTo(p.g.position); p.de.copy(p.g.position); p.de.y = TOPO; p.para = para; p.t0 = agora; p.passo++; p.dur = longe > 3 ? 700 : passoMs; p.alto = longe > 3 ? 2.2 : p.casa === d.casa ? .08 : .42 } p.casa = d.casa;
       }
       for (const [id, p] of peoes) if (!tem.has(id)) { cena.remove(p.g); peoes.delete(id) }
       foco = atual; acorda();
@@ -399,12 +429,14 @@ export async function criar({ canvas, B, G, aoTocar }) {
     dado(k, val, rola) {
       const d = dados[k]; d.fim = quat(val);
       if (!rola) { d.m.quaternion.copy(d.fim); acorda(); return }
-      const p = terceira && foco && peoes.get(foco);
-      if (p) { const f = new T.Vector3(Math.sin(ang), 0, Math.cos(ang)), l = new T.Vector3(-Math.cos(ang), 0, Math.sin(ang)); d.s = .42; d.base.copy(p.g.position).addScaledVector(f, 1.35).addScaledVector(l, k ? .1 : .72); d.de.copy(p.g.position).addScaledVector(f, -.6).addScaledVector(l, .4) }
-      else { d.s = .85; d.base.set(k ? .62 : -.62, 0, k ? .12 : -.1); d.de.set(k ? 2.4 : 1.2, 0, 2.2) }
-      d.base.y = TOPO + .03 + d.s / 2; d.m.scale.setScalar(d.s); d.eixo.set(Math.random() - .5, Math.random() * .4, -1).normalize(); d.t0 = performance.now() + k * 80; acorda(1300);
+      d.eixo.set(Math.random() - .5, Math.random() * .4, -1).normalize();
+      if (terceira) { telaT = performance.now(); d.t0 = 0; d.t1 = telaT + k * 90; d.m.visible = true; acorda(3200); return }
+      d.s = .85; d.base.set(k ? .62 : -.62, 0, k ? .12 : -.1); d.de.set(k ? 2.4 : 1.2, 0, 2.2);
+      d.base.y = TOPO + .03 + d.s / 2; d.m.scale.setScalar(d.s); d.t0 = performance.now() + k * 80; acorda(1300);
     },
-    terceira(on) { terceira = on; zoom = 1; panX = panZ = giroU = giro3 = 0; cam.fov = on ? 55 : 42; cam.updateProjectionMatrix(); desloca(); quadro = null; for (const k of [0, 1]) if (!on) { const d = dados[k]; d.s = .85; d.m.scale.setScalar(.85); d.base.set(k ? .62 : -.62, TOPO + .455, k ? .12 : -.1); if (!d.t0) d.m.position.copy(d.base) } acorda(1500) },
+    terceira(on) {
+      if (on !== terceira && pintado) { pintaTabuleiro(cv, B, G, logos, on); tex.needsUpdate = true } terceira = on; for (const p of peoes.values()) if (p.d) { p.para = vaga(p.d); p.de.copy(p.g.position); p.de.y = TOPO; p.t0 = performance.now(); p.dur = 250; p.alto = 0 }
+      zoom = 1; panX = panZ = giroU = giro3 = 0; cam.fov = on ? 55 : 42; cam.updateProjectionMatrix(); desloca(); quadro = null; for (const k of [0, 1]) if (!on) { const d = dados[k]; d.s = .85; d.m.scale.setScalar(.85); d.base.set(k ? .62 : -.62, TOPO + .455, k ? .12 : -.1); d.t0 = 0; d.m.position.copy(d.base); d.m.quaternion.copy(d.fim) } modoDado(on); acorda(1500) },
     tema(noite) { ceuMat.uniforms.a.value.set(noite ? '#050b1f' : '#2f9be6'); ceuMat.uniforms.b.value.set(noite ? '#24386b' : '#c9ecfb'); cena.fog.color.set(noite ? '#1b2b55' : '#bfe6f7'); hemi.intensity = noite ? .95 : 1.7; hemi.color.set(noite ? '#9db8ff' : '#e8f6ff'); sol.color.set(noite ? '#c3d2ff' : '#fff1d0'); sol.intensity = noite ? 1.5 : 2.5; mar.material.color.set(noite ? '#0c4a6e' : '#1ba6c4'); nMat.opacity = noite ? .25 : .9; acorda() },
     tamanho() { const r = canvas.parentElement.getBoundingClientRect(); if (r.width < 20 || r.height < 20) return; W = r.width; H = r.height; cam.aspect = W / H; cam.updateProjectionMatrix(); desloca(); R.setSize(W, H, false); const novo = !quadro; quadro = null; miraCamera(.016, novo); acorda() },
     liga(on) { if (on === ligada) return; ligada = on; if (on) { api.tamanho(); miraCamera(.016, true); acorda() } },
