@@ -359,14 +359,14 @@ export async function criar({ canvas, B, G, aoTocar }) {
   const modoDado = on => { for (const m of mDado) { m.depthTest = !on; m.transparent = on; m.needsUpdate = true } for (const d of dados) { d.m.renderOrder = on ? 20 : 0; d.m.castShadow = !on; d.m.visible = true } telaT = -1e5 };
   function dadosNaTela(agora) {
     if (!terceira) return false; if (close) { for (const d of dados) d.m.visible = false; return false }
-    const t = agora - telaT, meio = suave(t / 380) * (1 - suave((t - 1750) / 450)), alt = Math.tan(cam.fov * PI / 360) * 4, u = 2 * alt / H, emPe = W / H < 1, L = emPe ? 38 : 42;
+    const t = agora - telaT, meio = suave(t / 300) * (1 - suave((t - 1280) / 280)), alt = Math.tan(cam.fov * PI / 360) * 4, u = 2 * alt / H, emPe = W / H < 1, L = emPe ? 38 : 42;
     dados.forEach((d, k) => {
-      const q = Math.min(1, Math.max(0, (t - k * 90) / 1000)), r = 1 - q; d.m.visible = true; d.m.scale.setScalar(lerp(L * u, .66, meio));
+      const q = Math.min(1, Math.max(0, (t - k * 90) / 880)), r = 1 - q; d.m.visible = true; d.m.scale.setScalar(lerp(L * u, .66, meio));
       // em pé: canto de baixo à esquerda, acima do recado; deitado: canto de baixo à direita
       const cx = emPe ? -W / 2 + 14 + L / 2 + k * (L + 8) : W / 2 - 16 - L / 2 - (1 - k) * (L + 8), cy = -H / 2 + (emPe ? 74 : 18) + L / 2;
       v.set(lerp(cx * u, k ? .48 : -.48, meio), lerp(cy * u, -alt * .3, meio) + Math.abs(Math.cos(q * PI * 2.5)) * r * r * 1.1 * meio, -4); d.m.position.copy(v.applyMatrix4(cam.matrixWorld));
       incl.setFromAxisAngle(eixoX, lerp(1.32, .95, meio)); qv.setFromAxisAngle(d.eixo, r * r * 15); d.m.quaternion.copy(cam.quaternion).multiply(incl).multiply(qv).multiply(d.fim);
-    }); return t < 2300;
+    }); return t < 1700;
   }
   function passo(t) {
     if (!ligada) { rodando = false; return }
