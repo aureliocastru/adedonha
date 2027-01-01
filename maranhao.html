@@ -1060,7 +1060,7 @@ function botLoop(){if(botOn)return;botOn=true;setInterval(()=>{if(!isHost||!S||S
     p.tryAt=S.round;botBusy=now+2600;return hostHandle({t:'offer',i:falta[0],price:v},p.id)}
   if(p.jail&&!S.rolled){if(p.jailCards){botBusy=now+1000;return hostHandle({t:'usecard'},p.id)}if(p.money>350){botBusy=now+1000;return hostHandle({t:'payjail'},p.id)}}
   if(S.pending&&S.pending.k==='buy'){const c=B[S.pending.i];botBusy=now+1300;return hostHandle({t:p.money-c.price>=150?'buy':'nobuy'},p.id)}
-  if(!S.rolled){const before=p.pos;hostHandle({t:'roll'},p.id);const steps=(p.pos-before+40)%40;botBusy=now+2400+Math.min(steps,12)*260+(S.card&&Date.now()-S.card.at<1500?4800:0)+1600;return}
+  if(!S.rolled){const before=p.pos;hostHandle({t:'roll'},p.id);const steps=(p.pos-before+40)%40;botBusy=now+2900+Math.min(steps,12)*330+(S.card&&Date.now()-S.card.at<1500?4800:0)+1600;return}
   for(let g=1;g<=8;g++){if(!ownsGroup(S,p.id,g))continue;const gi=groupOf(g);if(gi.some(j=>S.mort[j]))continue;const min=Math.min(...gi.map(j=>S.houses[j]||0));if(min>=5)continue;
     const i=gi.find(j=>(S.houses[j]||0)===min);if(p.money-hcost(i)>=300){botBusy=now+1000;return hostHandle({t:'build',i},p.id)}}
   botBusy=now+1000;hostHandle({t:'end'},p.id)},400)}
@@ -1330,7 +1330,7 @@ function onde3(){const e=$('mOnde');if(!e||!tp||!V||V.phase!=='game')return;cons
 function setTp(on){tp=!!on&&!!T3;document.body.classList.toggle('tp',tp);if(T3){T3.terceira(tp);peoes3()}zl()}
 const quer3d=()=>ls.get('mi-3d')!==0;
 function label3d(){$('b3d').textContent=quer3d()?'🗺️ Usar tabuleiro plano':'🏝️ Usar tabuleiro 3D'}
-async function liga3d(){if(T3||!quer3d())return;try{const m=await import('./tabuleiro3d.js?v=2');const t=await m.criar({canvas:$('gl'),B,G,aoTocar:i=>openDlg(i)});if(!quer3d())return;T3=t;
+async function liga3d(){if(T3||!quer3d())return;try{const m=await import('./tabuleiro3d.js?v=3');const t=await m.criar({canvas:$('gl'),B,G,aoTocar:i=>openDlg(i)});if(!quer3d())return;T3=t;
     document.body.classList.add('g3');$('bwrap').classList.remove('near');T3.tema(document.body.classList.contains('dark'));T3.mapa();if(V&&V.dice){T3.dado(0,V.dice[0]);T3.dado(1,V.dice[1])}estado3();peoes3();T3.liga(!!V&&V.phase==='game');zl()}
   catch(e){console.warn('sem 3D, usando o tabuleiro plano',e);T3=null;document.body.classList.remove('g3');zl()}}
 function setDie(id,v,roll){if(T3)T3.dado(id==='d1'?0:1,v,roll);const el=$(id),[fx,fy]=FACE_ROT[v]||[0,0];let [sx,sy]=spin[id];
@@ -1690,8 +1690,8 @@ function buyDlg(s){
   if(!pend){$('ovBuy').classList.add('hide');return}
   const key=s.rid+':'+s.diceAt+':'+s.pending.i;if(buyShown===key)return;buyShown=key;const c=B[s.pending.i];
   $('buyBd').innerHTML=deedHTML(s.pending.i,s)+`<p style="margin:0;text-align:center;font-weight:800">Você tem ${fmt(me.money)}${me.money>=c.price?' · fica com '+fmt(me.money-c.price):''}</p><button class="green big" data-b="buy">Comprar por ${fmt(c.price)}</button><button class="sec" data-b="nobuy">Não comprar</button><button class="sec sm" data-b="look" style="border:0">Fechar e olhar o tabuleiro</button>`;
-  const t0=Date.now();const tick=()=>{if(buyShown!==key||!(V.pending&&V.pending.k==='buy'))return;const m=V.players.find(p=>p.id===myId);
-    if(((disp[myId]??m.pos)!==m.pos||hold[myId]!=null||!$('ovCard').classList.contains('hide'))&&Date.now()-t0<15000)return setTimeout(tick,60);setTimeout(()=>{if(buyShown===key&&V.pending&&V.pending.k==='buy')$('ovBuy').classList.remove('hide')},80)};tick();
+  let andou=false;const t0=Date.now();const tick=()=>{if(buyShown!==key||!(V.pending&&V.pending.k==='buy'))return;const m=V.players.find(p=>p.id===myId);
+    if(((disp[myId]??m.pos)!==m.pos||hold[myId]!=null||!$('ovCard').classList.contains('hide'))&&Date.now()-t0<15000){andou=true;return setTimeout(tick,60)}setTimeout(()=>{if(buyShown===key&&V.pending&&V.pending.k==='buy')$('ovBuy').classList.remove('hide')},andou?PAUSA:80)};tick();
 }
 let lastDiceShow=0;
 // cartão grande demais para a tela: diminui inteiro até caber, sem precisar arrastar
@@ -1700,9 +1700,9 @@ function fitDlg(ov){const d=ov.querySelector('.dlg');if(!d||ov.classList.contain
 for(const id of['ovDlg','ovBuy']){const ov=$(id);const f=()=>fitDlg(ov);new MutationObserver(f).observe(ov,{attributes:true,attributeFilter:['class']});new MutationObserver(f).observe(ov.querySelector('.dlg'),{childList:true,subtree:true});addEventListener('resize',f)}
 $('buyBd').addEventListener('click',e=>{const b=e.target.closest('button[data-b]');if(!b)return;$('ovBuy').classList.add('hide');if(b.dataset.b!=='look')send({t:b.dataset.b})});
 function waitShowFx(s){
-  const key=s.fxAt,mover=s.players.find(p=>p.id===s.fxBy);const t0=Date.now();
+  const key=s.fxAt,mover=s.players.find(p=>p.id===s.fxBy);const t0=Date.now();let andou=false;
   const tick=()=>{if(V.fxAt!==key)return;const moving=mover&&(disp[mover.id]??mover.pos)!==mover.pos;const busy=!$('ovCard').classList.contains('hide')||!$('diceov').classList.contains('hide');
-    if((moving||busy)&&Date.now()-t0<15000)return setTimeout(tick,60);setTimeout(()=>showFx(V),moving?0:120)};tick();
+    if(moving)andou=true;if((moving||busy)&&Date.now()-t0<15000)return setTimeout(tick,60);setTimeout(()=>showFx(V),moving?0:andou?800:120)};tick();
 }
 function cellXY(i){if(T3)return T3.ponto(i);const c=$('c'+i);return[c.offsetLeft+c.offsetWidth/2,c.offsetTop+c.offsetHeight/2]}
 function posOf(s,pid){const p=s.players.find(q=>q.id===pid);return p?(disp[p.id]??p.pos):0}
@@ -1811,10 +1811,12 @@ function offerDlg(s){
 
 $('dBd').addEventListener('click',e=>{const b=e.target.closest('button[data-o]');if(!b)return;send({t:b.dataset.o});closeDlg()});
 
+// tempo para ver em que casa o peão parou antes de qualquer carta aparecer
+const PAUSA=1300;
 function cardWhenArrived(cd){
   const p=V.players.find(q=>q.id===cd.pid);if(!p||cd.from==null){showCard(cd);return}
   if((disp[p.id]??cd.from)!==cd.from)hold[p.id]=cd.from;const t0=Date.now();
-  const tick=()=>{if((disp[p.id]??cd.from)===cd.from||Date.now()-t0>12000)setTimeout(()=>showCard(cd,()=>{delete hold[p.id]}),350);else setTimeout(tick,100)};tick();
+  const tick=()=>{if((disp[p.id]??cd.from)===cd.from||Date.now()-t0>12000)setTimeout(()=>showCard(cd,()=>{delete hold[p.id]}),PAUSA);else setTimeout(tick,100)};tick();
 }
 function showCard(cd,done){
   const nt=cd.d==='news',fl=cd.d==='fal';$('cBox').className='sorte flip'+(cd.d==='fj'?' fj':nt?' news':fl?' fal':'');$('cDeck').textContent=fl?'💸 Falência':nt?'📰 Notícia urgente':cd.d==='boi'?'Prefeitura':'Festa Junina';$('cTxt').textContent=cd.x;$('cWho').textContent=fl?'toque para continuar':nt?'Vale para todo mundo · toque para fechar':'Carta de '+cd.who;
